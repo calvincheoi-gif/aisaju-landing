@@ -16,6 +16,8 @@ import { inAppKind, openExternal, withSaveHint, type InAppKind } from "@/lib/new
  */
 /* 990원 고정 금액 송금 링크 — 오행 앱의 990원 결제와 같은 것. 그 밖의 금액은 금액을 직접 적는 링크를 쓴다 */
 const KAKAOPAY_990 = "https://qr.kakaopay.com/2810060111525252010020951ef07460";
+/** ISO 시각 → 「2026.12.01 14:05」(한국 시간) — 환불·입금 문의용 송금 일시 표시 */
+const kst = (iso: string) => { const d = new Date(new Date(iso).getTime() + 9 * 3600_000).toISOString(); return `${d.slice(0, 4)}.${d.slice(5, 7)}.${d.slice(8, 10)} ${d.slice(11, 16)}`; };
 
 export default function NyOrderView({ token }: { token: string }) {
   const [o, setO] = useState<PublicOrder | null>(null);
@@ -221,7 +223,7 @@ export default function NyOrderView({ token }: { token: string }) {
               <p className="mt-1.5 break-keep text-center text-[11.5px] text-[#94A3B8]">{payStep === "kakao" ? "카카오페이에서 송금을 마친 뒤 눌러 주세요." : "이체를 마친 뒤 눌러 주세요."} 입금은 매일 대조합니다.</p>
             </>
           )}
-          <p className="mt-2.5 break-keep text-[11.5px] leading-relaxed text-[#94A3B8]">개인 맞춤으로 제작하는 디지털 콘텐츠로, 제작이 시작된 뒤에는 청약철회가 제한될 수 있습니다. <a href="/legal/#t3" target="_blank" className="font-semibold text-[#3B6CF5] underline">환불 기준 보기</a></p>
+          <p className="mt-2.5 break-keep text-[11.5px] leading-relaxed text-[#94A3B8]">{p.review ? "개인 맞춤으로 제작하는 디지털 콘텐츠로, 초안 작성이 시작되기 전에는 전액 환불되며 제작이 시작된 뒤에는 청약철회가 제한될 수 있습니다." : "송금 완료 뒤 바로 제공되는 디지털 콘텐츠로, 제공된 뒤에는 청약철회가 제한될 수 있습니다."} 문의·환불은 위 <b className="text-[#64748B]">접수번호({o.refNo})</b>와 송금 일시로 접수합니다. <a href="/legal/#t3-ny" target="_blank" className="font-semibold text-[#3B6CF5] underline">새해운 환불 기준 보기</a></p>
         </div>
       )}
 
@@ -229,7 +231,12 @@ export default function NyOrderView({ token }: { token: string }) {
       {(p.review || (o.status === "awaiting_payment" && o.paymentStatus === "claimed")) && o.status !== "ready" && !needPay && o.status !== "cancelled" && (
         <div className="mt-4 rounded-2xl border border-[#DCE7F8] bg-white px-4 py-4">
           <p className="break-keep text-[13.5px] leading-relaxed text-[#334155]">카카오톡 채널로 접수번호를 보내 두시면, 같은 대화창에서 입금 확인과 전달 안내를 받으실 수 있습니다.</p>
-          <button type="button" onClick={() => { copy(`접수번호 ${o.refNo} · ${o.name ?? ""}`, "접수번호를 복사했습니다. 카카오톡 대화창에 붙여 넣어 보내 주세요."); window.open(siteConfig.channels.kakaoIntake, "_blank", "noopener"); }} className="mt-3 block w-full rounded-xl bg-[#FEE500] px-4 py-3 text-[14.5px] font-extrabold text-[#3C1E1E]">카카오톡으로 접수번호 보내기</button>
+          <div className="mt-2.5 rounded-xl bg-[#F7FAFF] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[#334155]">
+            <p>접수번호 <b className="text-[#12224A]">{o.refNo}</b></p>
+            {o.paidClaimedAt && <p>송금 완료 누른 시각 <b className="text-[#12224A]">{kst(o.paidClaimedAt)}</b></p>}
+            <p className="mt-1 break-keep text-[11.5px] text-[#64748B]">결과를 받기 전 취소·환불 문의도 이 접수번호와 송금 일시로 하시면 됩니다. 결과물의 발급번호(AJ-)는 필요하지 않습니다. <a href="/legal/#t3-ny" target="_blank" className="font-semibold text-[#3B6CF5] underline">환불 기준</a></p>
+          </div>
+          <button type="button" onClick={() => { copy(`접수번호 ${o.refNo} · ${o.name ?? ""}${o.paidClaimedAt ? ` · 송금 ${kst(o.paidClaimedAt)}` : ""}`, "접수번호를 복사했습니다. 카카오톡 대화창에 붙여 넣어 보내 주세요."); window.open(siteConfig.channels.kakaoIntake, "_blank", "noopener"); }} className="mt-3 block w-full rounded-xl bg-[#FEE500] px-4 py-3 text-[14.5px] font-extrabold text-[#3C1E1E]">카카오톡으로 접수번호 보내기</button>
           <button type="button" onClick={() => copy(url, "이 화면의 주소를 복사했습니다. 이 주소로 다시 들어오면 진행 상황과 결과를 볼 수 있습니다.")} className="mt-2 block w-full rounded-xl border border-[#DCE7F8] px-4 py-3 text-[14px] font-bold text-[#12224A]">이 화면 주소 복사</button>
         </div>
       )}
