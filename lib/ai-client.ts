@@ -17,6 +17,22 @@ import { AnthropicVertex } from "@anthropic-ai/vertex-sdk";
  * 둘 다 설정되어 있지 않으면 null을 반환합니다.
  */
 
+/**
+ * 기본 모델 ID — 한 곳에서만 관리합니다.
+ * 모델이 종료(retire)되면 코드를 고치지 말고 Netlify 환경변수만 바꾸세요:
+ *   ANTHROPIC_MODEL        (직접 API 경로)
+ *   ANTHROPIC_VERTEX_MODEL (Vertex 경로)
+ * 환경변수가 비어 있을 때만 아래 기본값이 쓰입니다.
+ * (2026-11-30: claude-sonnet-4-5-20250929 종료로 교체)
+ */
+export const DEFAULT_DIRECT_MODEL = "claude-sonnet-5-5";
+export const DEFAULT_VERTEX_MODEL = "claude-sonnet-5";
+
+function envModel(name: string, fallback: string): string {
+  const v = (process.env[name] || "").trim();
+  return v || fallback;
+}
+
 type AiClientResult = {
   client: Anthropic | AnthropicVertex;
   model: string;
@@ -51,7 +67,7 @@ export function getAiClient(): AiClientResult | null {
 
       // Model Garden에서 확인한 실제 활성화된 모델 ID입니다.
       // 필요하면 Netlify 환경변수 ANTHROPIC_VERTEX_MODEL로 덮어쓸 수 있습니다.
-      const model = process.env.ANTHROPIC_VERTEX_MODEL || "claude-sonnet-5";
+      const model = envModel("ANTHROPIC_VERTEX_MODEL", DEFAULT_VERTEX_MODEL);
 
       return { client, model, via: "vertex" };
     } catch (e) {
@@ -61,7 +77,7 @@ export function getAiClient(): AiClientResult | null {
       const diag = `vertex-init-failed: ${e instanceof Error ? e.message : String(e)}`;
       if (apiKey) {
         const client = new Anthropic({ apiKey });
-        const model = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5-20250929";
+        const model = envModel("ANTHROPIC_MODEL", DEFAULT_DIRECT_MODEL);
         return { client, model, via: "direct", diag };
       }
       return null;
@@ -71,7 +87,7 @@ export function getAiClient(): AiClientResult | null {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (apiKey) {
     const client = new Anthropic({ apiKey });
-    const model = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5-20250929";
+    const model = envModel("ANTHROPIC_MODEL", DEFAULT_DIRECT_MODEL);
     const diag = `vertex-vars-missing: projectId=${!!gcpProjectId} region=${!!gcpRegion} key=${!!gcpServiceAccountKey}`;
     return { client, model, via: "direct", diag };
   }
