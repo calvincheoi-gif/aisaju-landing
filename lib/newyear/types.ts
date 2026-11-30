@@ -74,6 +74,8 @@ export interface PublicOrder {
   paymentStatus: PaymentStatus;
   name: string | null;
   createdAt: string;
+  /** 고객이 「송금 완료」를 누른 시각 — 환불·입금 문의 때 송금 일시 안내용 */
+  paidClaimedAt: string | null;
   templateVersion: string | null;
   content: FieldValues | null;
   genError: string | null;
@@ -85,7 +87,7 @@ export function toPublic(o: OrderRow): PublicOrder {
   const visible = o.status === "ready" && o.payment_status !== "rejected" && o.payment_status !== "refunded";
   return {
     refNo: o.ref_no, token: o.share_token, productKey: o.product_key, price: o.price, status: o.status, paymentStatus: o.payment_status,
-    name: o.name, createdAt: o.created_at, templateVersion: o.template_version, content: visible ? o.content : null, genError: o.status === "failed" ? o.gen_error : null,
+    name: o.name, createdAt: o.created_at, paidClaimedAt: o.paid_claimed_at, templateVersion: o.template_version, content: visible ? o.content : null, genError: o.status === "failed" ? o.gen_error : null,
     teaser: o.status === "cancelled" ? null : teaserOf(o.product_key, o.computed as Record<string, unknown> | null),
   };
 }

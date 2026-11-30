@@ -84,7 +84,7 @@ export default function NyCatalog() {
 
       <p className="mt-5 break-keep text-center text-[12px] leading-relaxed text-[#94A3B8] [text-wrap:balance]">
         한 장 상품은 AI 간편풀이이며, 상세본은 소장 감수를 거칩니다. 풀이는 참고용 조언입니다.<br />
-        결제·환불 기준은 <a href="/legal/#t3" className="font-semibold text-[#3B6CF5] underline">이용 안내</a>를 확인해 주세요.
+        결제·환불 기준은 <a href="/legal/#t3-ny" className="font-semibold text-[#3B6CF5] underline">새해운 환불 안내</a>를 확인해 주세요. 문의는 주문 화면의 접수번호(NY-)로 하시면 됩니다.
       </p>
     </div>
   );

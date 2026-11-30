@@ -21,7 +21,7 @@ export function statusView(p: Product, status: OrderStatus, pay: PaymentStatus):
   const steps = p.pay === "free" ? ["신청", "생성", "완료"] : p.review ? ["신청", "입금 확인", "초안·감수", "전달"] : ["신청", "입금", "생성", "완료"];
   const last = steps.length;
   if (status === "cancelled" || pay === "rejected" || pay === "refunded")
-    return { step: 1, steps, tone: "warn", poll: 0, title: "취소된 신청입니다", desc: "입금이 확인되지 않았거나 취소·환불 처리된 건입니다. 문의는 카카오톡 채널로 부탁드립니다." };
+    return { step: 1, steps, tone: "warn", poll: 0, title: "취소된 신청입니다", desc: "입금이 확인되지 않았거나 취소·환불 처리된 건입니다. 문의는 위 접수번호와 송금 일시를 카카오톡 채널로 보내 주세요." };
   if (status === "awaiting_payment") {
     if (pay === "claimed")
       return p.review
