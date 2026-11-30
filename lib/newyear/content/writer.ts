@@ -98,7 +98,7 @@ export async function runDraft(ctx: DraftContext, part: number): Promise<{ value
   let res: Anthropic.Message;
   try {
     /* 다시 시도(maxRetries)는 끈다 — SDK 가 조용히 한 번 더 부르면 함수 제한 시간을 넘긴다. 다시 부르기는 화면이 맡는다. */
-    res = await client.messages.create({ model: ai.model, max_tokens: 1900, system, messages: [{ role: "user", content: user }] }, { timeout: CALL_TIMEOUT_MS, maxRetries: 0 });
+    res = await client.messages.create({ model: ai.model, max_tokens: 2600, system, messages: [{ role: "user", content: user }] }, { timeout: CALL_TIMEOUT_MS, maxRetries: 0 });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
     if (/timed? ?out|timeout|aborted/i.test(msg)) throw new DraftError("AI 응답이 늦어 중단했습니다. 다시 시도해 주세요.");

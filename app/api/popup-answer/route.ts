@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { extractJson } from "@/lib/ai-json";
 import { getAiClient } from "@/lib/ai-client";
 
 export const maxDuration = 26;
@@ -89,7 +90,7 @@ export async function POST(req: NextRequest) {
 
     const resp = await (ai.client as any).messages.create({
       model: ai.model,
-      max_tokens: 900,
+      max_tokens: 1600,
       system: system,
       messages: [{ role: "user", content: userMsg }],
     });
@@ -98,7 +99,7 @@ export async function POST(req: NextRequest) {
     text = text.replace(/\u0060{3}[a-z]*/g, "").trim();
     const jsonStart = text.indexOf("{");
     const jsonEnd = text.lastIndexOf("}");
-    const parsed = JSON.parse(text.slice(jsonStart, jsonEnd + 1));
+    const parsed = extractJson(text) ?? JSON.parse(text.slice(jsonStart, jsonEnd + 1));
     const answer = {
       intro: String(parsed.intro || "").slice(0, 250),
       main: String(parsed.main || "").slice(0, 350),
@@ -117,6 +118,7 @@ export async function POST(req: NextRequest) {
     const qid = save.ok ? await save.json() : null;
     return NextResponse.json({ id: qid, answer: answer, chars: chars }, { headers: cors() });
   } catch (e) {
+    console.error("[popup-answer]", e instanceof Error ? e.message : e);
     return NextResponse.json({ error: "server-error" }, { status: 500, headers: cors() });
   }
 }

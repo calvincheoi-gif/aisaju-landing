@@ -105,7 +105,7 @@ export async function POST(req: NextRequest) {
         const client = ai.client as Anthropic;
         const rawStream = await client.messages.create({
           model: ai.model,
-          max_tokens: 1500,
+          max_tokens: 2200,
           system,
           messages: [{ role: "user", content: user }],
           stream: true,

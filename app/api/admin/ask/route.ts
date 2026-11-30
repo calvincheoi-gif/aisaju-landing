@@ -152,7 +152,7 @@ export async function POST(req: Request) {
 
   const client = ai.client as Anthropic;
   const ask = async (system: string) => {
-    const res = await client.messages.create({ model: ai.model, max_tokens: 2200, system, messages: [{ role: "user", content: user }] });
+    const res = await client.messages.create({ model: ai.model, max_tokens: 3000, system, messages: [{ role: "user", content: user }] });
     const text = res.content.map((c) => ("text" in c ? c.text : "")).join("");
     if (res.stop_reason === "max_tokens") throw new Error("답이 길어 중간에 끊겼습니다");
     const json = pickJson(text);

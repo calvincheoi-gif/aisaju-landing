@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import type Anthropic from "@anthropic-ai/sdk";
 import { getAiClient } from "@/lib/ai-client";
+import { extractJson, failureReason, messageText } from "@/lib/ai-json";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 26; /* Netlify 동기 함수 상한 — 60으로 적어도 늘어나지 않는다 */
+const CALL_TIMEOUT_MS = 24_000;
 
 function checkPassword(provided: string | null) {
   const expected = process.env.ADMIN_PASSWORD;
@@ -33,8 +35,10 @@ const SYSTEM = `당신은 사주 명리학 콘텐츠 편집자입니다.
 - 맨 앞에 결론 문단 하나 (소제목 없이)
 - 소제목 3~5개로 본문 전개
 - 마지막에 "## 정리하면" 소제목과 - 목록 3~4개
+- body 는 1,200~1,800자 안에서 끝낸다(길면 중간에 끊긴다)
 
-JSON 하나만 출력한다. 다른 말은 붙이지 않는다.
+JSON 하나만 출력한다. 코드블록 표시나 다른 말은 붙이지 않는다.
+body 안의 줄바꿈은 \n 으로, 큰따옴표는 \" 로 적는다.
 {"title":"제목","description":"검색결과 요약 80~120자","excerpt":"목록 카드 한 줄","category":"분류","keywords":["키워드",...],"body":"본문"}
 
 category 는 다음 중 하나: 명리학 입문, 궁합, 오행, 대운·세운, 작명, 사주 상식`;
@@ -69,39 +73,44 @@ export async function POST(req: Request) {
 
   try {
     const client = ai.client as Anthropic;
-    const res = await client.messages.create({
-      model: ai.model,
-      max_tokens: 3000,
-      system: SYSTEM,
-      messages: [
+    let res: Anthropic.Message;
+    try {
+      /* SDK 자동 재시도는 끈다 — 조용히 한 번 더 부르면 26초 상한을 넘긴다. 다시 시도는 화면 버튼이 맡는다 */
+      res = await client.messages.create(
         {
-          role: "user",
-          content: `아래는 인스타그램 카드뉴스 캡션입니다. 위 규칙에 따라 웹 글로 다시 써 주세요.\n\n---\n${raw}\n---`,
+          model: ai.model,
+          max_tokens: 4096,
+          system: SYSTEM,
+          messages: [
+            {
+              role: "user",
+              content: `아래는 인스타그램 카드뉴스 캡션입니다. 위 규칙에 따라 웹 글로 다시 써 주세요.\n\n---\n${raw}\n---`,
+            },
+          ],
         },
-      ],
-    });
-
-    const text = res.content
-      .map((b) => (b.type === "text" ? b.text : ""))
-      .join("")
-      .trim();
-
-    /* 모델이 앞뒤에 설명을 붙이는 경우가 있어 JSON 부분만 도려낸다 */
-    const start = text.indexOf("{");
-    const end = text.lastIndexOf("}");
-    if (start < 0 || end < 0) {
+        { timeout: CALL_TIMEOUT_MS, maxRetries: 0 }
+      );
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (/timed? ?out|timeout|aborted/i.test(msg)) {
+        return NextResponse.json(
+          { error: "AI 응답이 늦어 중단했습니다(24초). 원문을 조금 줄이거나 다시 시도해 주세요." },
+          { status: 504 }
+        );
+      }
       return NextResponse.json(
-        { error: "AI 응답을 읽지 못했습니다. 다시 시도해 주세요." },
+        { error: `AI 호출에 실패했습니다: ${msg.slice(0, 200)} [모델 ${ai.model} · 경로 ${ai.via}]` },
         { status: 502 }
       );
     }
 
-    let parsed: Record<string, unknown>;
-    try {
-      parsed = JSON.parse(text.slice(start, end + 1));
-    } catch {
+    const text = messageText(res);
+    const parsed = extractJson(text);
+    if (!parsed) {
+      const reason = failureReason(res, text, ai.model);
+      console.error("[learn/polish] JSON 실패:", reason);
       return NextResponse.json(
-        { error: "AI 응답 형식이 올바르지 않습니다. 다시 시도해 주세요." },
+        { error: `AI 응답을 읽지 못했습니다. 다시 시도해 주세요. (${reason})` },
         { status: 502 }
       );
     }

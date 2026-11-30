@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type Anthropic from "@anthropic-ai/sdk";
 import { getAiClient } from "@/lib/ai-client";
+import { extractJson, failureReason, messageText } from "@/lib/ai-json";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -32,12 +33,12 @@ export async function POST(req: Request) {
   try {
     const client = ai.client as Anthropic;
     const res = await client.messages.create({
-      model: ai.model, max_tokens: 600, system: SYSTEM,
+      model: ai.model, max_tokens: 1500, system: SYSTEM,
       messages: [{ role: "user", content: JSON.stringify({ category, title }) }],
     });
-    const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
-    const a = text.indexOf("{"), z = text.lastIndexOf("}");
-    const json = JSON.parse(text.slice(a, z + 1));
+    const text = messageText(res);
+    const json = extractJson(text);
+    if (!json) throw new Error(failureReason(res, text, ai.model));
     return NextResponse.json({ i18n: json });
   } catch (e) {
     return NextResponse.json({ error: "번역에 실패했습니다: " + (e instanceof Error ? e.message : String(e)) }, { status: 500 });
