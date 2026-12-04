@@ -9,7 +9,7 @@
  * 원칙(인수인계 6-2): AI는 확정된 값만 근거로 쓴다. 모르는 간지·괘·수치를 지어내지 않는다.
  */
 import type Anthropic from "@anthropic-ai/sdk";
-import { getAiClient } from "@/lib/ai-client";
+import { createQuick, getAiClient, quickThinking } from "@/lib/ai-client";
 import type { ProductKey } from "../catalog";
 import type { FieldValues, SpecField } from "../render/spec";
 import { draftParts } from "./parts";
@@ -97,13 +97,17 @@ export async function runDraft(ctx: DraftContext, part: number): Promise<{ value
   const t0 = Date.now();
   let res: Anthropic.Message;
   try {
-    /* 다시 시도(maxRetries)는 끈다 — SDK 가 조용히 한 번 더 부르면 함수 제한 시간을 넘긴다. 다시 부르기는 화면이 맡는다. */
-    res = await client.messages.create({ model: ai.model, max_tokens: 2600, system, messages: [{ role: "user", content: user }] }, { timeout: CALL_TIMEOUT_MS, maxRetries: 0 });
+    /* 다시 시도(maxRetries)는 끈다 — SDK 가 조용히 한 번 더 부르면 함수 제한 시간을 넘긴다. 다시 부르기는 화면이 맡는다.
+       「먼저 생각하기」도 끈다(createQuick) — 켜 두면 Sonnet 5.5 는 답 앞의 생각 때문에 한 묶음이 22초 제한을 넘긴다(2026-12-04, 3/6에서 계속 멈춤). */
+    res = await createQuick(client, { model: ai.model, max_tokens: 2600, system, messages: [{ role: "user", content: user }] }, { timeout: CALL_TIMEOUT_MS });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
+    console.warn(`[ny-draft] fail ${ctx.product} part=${part} ms=${Date.now() - t0} model=${ai.model} — ${msg.slice(0, 100)}`);
     if (/timed? ?out|timeout|aborted/i.test(msg)) throw new DraftError("AI 응답이 늦어 중단했습니다. 다시 시도해 주세요.");
     throw new DraftError(`AI 호출에 실패했습니다${msg ? ` — ${msg.slice(0, 120)}` : ""}`);
   }
+  /* 소요 시간·토큰 기록(고객 정보 없음) — 묶음 크기와 제한 시간을 다시 잡을 때의 근거. think 는 생각에 쓴 출력 토큰 */
+  console.log(`[ny-draft] ok ${ctx.product} part=${part} ms=${Date.now() - t0} in=${res.usage?.input_tokens ?? "?"} out=${res.usage?.output_tokens ?? "?"} think=${res.usage?.output_tokens_details?.thinking_tokens ?? 0} mode=${quickThinking(ai.model).thinking?.type ?? "default"} model=${ai.model}`);
   const text = res.content.map((c) => ("text" in c ? c.text : "")).join("");
   if (res.stop_reason === "max_tokens") throw new DraftError("답이 길어 중간에 끊겼습니다. 다시 시도해 주세요.");
   const json = pickJson(text);
@@ -136,11 +140,11 @@ function hardMax(f: SpecField): number {
 /** 넘친 칸만 「뜻은 그대로, 글자 수 안으로」 다시 쓰게 하는 짧은 호출 */
 async function tighten(client: Anthropic, model: string, fields: SpecField[], cur: FieldValues, timeout: number): Promise<{ values: FieldValues; usage?: { input: number; output: number } }> {
   const list = fields.map((f) => `${f.key} | ${f.max}자 이내${/한 줄/.test(f.hint) ? "(한 줄)" : ""} | 지금 ${cur[f.key].length}자: ${cur[f.key]}`).join("\n");
-  const res = await client.messages.create({
+  const res = await createQuick(client, {
     model, max_tokens: 500,
     system: "양식의 칸에 들어갈 문장을 줄입니다. 뜻과 말투(존댓말)는 그대로 두고, 적힌 글자 수(공백 포함) 이내로 다시 씁니다. 설명 없이 JSON 객체 하나만 출력합니다: {\"칸 열쇠\": \"글\"}.",
     messages: [{ role: "user", content: `[줄일 칸] (열쇠 | 글자 수 | 지금 글)\n${list}` }],
-  }, { timeout, maxRetries: 0 });
+  }, { timeout });
   const json = pickJson(res.content.map((c) => ("text" in c ? c.text : "")).join("")) ?? {};
   const values: FieldValues = {};
   for (const f of fields) { const v = cleanText(json[f.key]); if (v) values[f.key] = v; }

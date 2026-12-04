@@ -94,3 +94,65 @@ export function getAiClient(): AiClientResult | null {
 
   return null;
 }
+
+/**
+ * 「답을 쓰기 전에 먼저 생각하기」 끄기 — 응답 시간이 정해진 짧은 호출(양식 칸 채우기 등)에 붙인다.
+ *
+ * 왜 필요한가 (2026-12-04):
+ *   Sonnet 4.5 는 thinking 을 적지 않으면 생각 없이 바로 답을 썼다. 11-30 에 바꾼 Sonnet 5.5 는
+ *   thinking 을 적지 않으면 답을 쓰기 전에 먼저 생각한다(adaptive thinking, 기본 effort high).
+ *   그 시간만큼 응답이 늦어져 새해운 상세본 초안이 호출 제한(22초)을 넘겼고(3/6에서 계속 멈춤),
+ *   생각에 쓴 토큰도 출력 토큰으로 과금되며 max_tokens 에도 포함된다.
+ *
+ * 끄는 값은 모델마다 다르고, 맞지 않는 값을 보내면 400 오류가 난다
+ * (https://platform.claude.com/docs/en/build-with-claude/thinking):
+ *   Sonnet 5.5                     → between_tools (답 앞의 생각만 끈다)
+ *   Sonnet 5 · Haiku 5.5 · Opus 5  → disabled
+ *   4.x 이전                        → 원래 꺼져 있다. 아무 것도 보내지 않는다
+ *   Opus 5.5 · Fable · Mythos       → 끌 수 없다. 아무 것도 보내지 않는다
+ * 모델을 바꿔 이 표와 어긋나면 코드를 고치지 말고 Netlify 환경변수 ANTHROPIC_THINKING 으로 덮어쓴다:
+ *   between_tools | disabled | default(아무 것도 보내지 않음 = 모델 기본값)
+ */
+export type QuickThinking = { thinking?: { type: "between_tools" | "disabled" } };
+
+export function quickThinking(model: string): QuickThinking {
+  const env = (process.env.ANTHROPIC_THINKING || "").trim().toLowerCase();
+  if (env === "between_tools" || env === "disabled") return { thinking: { type: env } };
+  if (env === "default") return {};
+  const m = model.toLowerCase();
+  if (/sonnet-5-5/.test(m)) return { thinking: { type: "between_tools" } };
+  if (/sonnet-5(?!-5)|haiku-5-5|opus-5(?!-5)/.test(m)) return { thinking: { type: "disabled" } };
+  return {};
+}
+
+/** 이 thinking 값을 받지 않는다고 답한 모델 — 같은 실행 환경에서는 다시 보내지 않는다 */
+const thinkingRejected = new Set<string>();
+
+function rejectsThinking(e: unknown): boolean {
+  const x = e as { status?: number; message?: string } | null;
+  return !!x && x.status === 400 && /thinking/i.test(String(x.message ?? ""));
+}
+
+/**
+ * 「먼저 생각하기」를 끄고 한 번 부른다(자동 재시도 없음 — 조용히 한 번 더 부르면 함수 제한 시간을 넘긴다).
+ * 모델이 그 thinking 값을 받지 않으면(400) 값을 빼고 남은 시간 안에서 한 번만 더 부른다 —
+ * 나중에 모델을 바꿨을 때 호출이 통째로 막히지 않게 하려는 것이다.
+ */
+export async function createQuick(
+  client: Anthropic,
+  body: Anthropic.MessageCreateParamsNonStreaming,
+  opts: { timeout: number }
+): Promise<Anthropic.Message> {
+  const quick = thinkingRejected.has(body.model) ? {} : quickThinking(body.model);
+  const t0 = Date.now();
+  try {
+    /* SDK 타입에 between_tools 가 아직 없어 형 변환한다. 요청 본문은 적은 그대로 전송된다 */
+    const withQuick = { ...body, ...quick } as unknown as Anthropic.MessageCreateParamsNonStreaming;
+    return await client.messages.create(withQuick, { timeout: opts.timeout, maxRetries: 0 });
+  } catch (e) {
+    const left = opts.timeout - (Date.now() - t0);
+    if (!quick.thinking || !rejectsThinking(e) || left < 3_000) throw e;
+    thinkingRejected.add(body.model);
+    return client.messages.create(body, { timeout: left, maxRetries: 0 });
+  }
+}
