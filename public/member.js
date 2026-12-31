@@ -132,6 +132,15 @@
         초대 주소(?inv=코드)로 들어온 경우에는 코드를 기억해 두었다가 가입할 때 함께 보낸다. */
   var HUB = "aisaju_hub", HUB_DAY = "aisaju_hub_day", HUB_OPEN = "aisaju_hub_open";
   var stamping = false;
+  /* 알림 문구 — 사이트에서 고른 언어(aisaju_lang)를 따른다. 문구를 고치려면 여기만 고친다 */
+  var TOAST = {
+    ko: ["감수 요청권이 열렸습니다", "방문 도장 {n}/{n} · 먼저 받고 복채는 자율", "내 현황", "닫기"],
+    en: ["Review requests open", "Stamps {n}/{n} · pay what you feel", "My status", "Close"],
+    ja: ["監修依頼が開きました", "スタンプ {n}/{n} · お気持ちは後から", "マイ状況", "閉じる"],
+    zh: ["审核申请已开启", "印章 {n}/{n} · 先收到报告，酬金随心", "我的状态", "关闭"],
+    fr: ["Relecture ouverte", "Tampons {n}/{n} · prix libre", "Mon statut", "Fermer"]
+  };
+  function toastLang() { var l = "ko"; try { l = w.localStorage.getItem("aisaju_lang") || "ko"; } catch (e) { /* 저장소가 막혀 있으면 한국어 */ } return TOAST[l] ? l : "ko"; }
   /** 「요청권이 열렸습니다」 — 한 번만. 요청 화면·내 현황에서는 화면이 이미 알려 주므로 띄우지 않는다 */
   function hubToast(need) {
     if (/^\/(me|bokchae|consult|admin)(\/|$)/.test(w.location.pathname) || /^\/2027\/(tojeong-detail|saju-premium)/.test(w.location.pathname)) return;
@@ -140,13 +149,16 @@
     el.id = "aj-hub-toast";
     el.setAttribute("role", "status");
     el.style.cssText = "position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:2147483000;max-width:440px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:12px 12px 12px 16px;border-radius:16px;background:#12224A;color:#fff;box-shadow:0 12px 32px rgba(9,20,48,.35);font-family:Pretendard,system-ui,-apple-system,sans-serif;line-height:1.45;word-break:keep-all";
+    var TL = toastLang(), T = TOAST[TL];
+    el.lang = TL;
+    if (TL === "ja" || TL === "zh") el.style.wordBreak = "normal";   /* 띄어쓰기 없는 언어는 글자 단위로 넘긴다 */
     var txt = d.createElement("div"); txt.style.cssText = "flex:1;min-width:0";
-    var b1 = d.createElement("b"); b1.style.cssText = "display:block;font-size:14px;font-weight:800;color:#FFE066"; b1.textContent = "감수 요청권이 열렸습니다";
-    var b2 = d.createElement("span"); b2.style.cssText = "display:block;font-size:12px;font-weight:500;color:#C9D6F5"; b2.textContent = "방문 도장 " + need + "/" + need + " · 먼저 받고 복채는 자율";
+    var b1 = d.createElement("b"); b1.style.cssText = "display:block;font-size:14px;font-weight:800;color:#FFE066"; b1.textContent = T[0];
+    var b2 = d.createElement("span"); b2.style.cssText = "display:block;font-size:12px;font-weight:500;color:#C9D6F5"; b2.textContent = T[1].replace(/\{n\}/g, String(need));
     txt.appendChild(b1); txt.appendChild(b2);
-    var go = d.createElement("a"); go.href = "/me?utm=toast"; go.textContent = "내 현황";
+    var go = d.createElement("a"); go.href = "/me?utm=toast"; go.textContent = T[2];
     go.style.cssText = "flex:none;padding:9px 13px;border-radius:999px;background:#FFE066;color:#12224A;font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap";
-    var x = d.createElement("button"); x.type = "button"; x.setAttribute("aria-label", "닫기"); x.textContent = "×";
+    var x = d.createElement("button"); x.type = "button"; x.setAttribute("aria-label", T[3]); x.textContent = "×";
     x.style.cssText = "flex:none;border:0;background:none;color:#9DB8F5;font-size:20px;line-height:1;padding:4px 6px;cursor:pointer";
     x.addEventListener("click", function () { if (el.parentNode) el.parentNode.removeChild(el); });
     el.appendChild(txt); el.appendChild(go); el.appendChild(x);

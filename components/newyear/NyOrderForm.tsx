@@ -178,7 +178,7 @@ export default function NyOrderForm({ product: p }: { product: Product }) {
           <a href={`${NEWYEAR.path}/${p.key === "tojeong-detail" ? "tojeong-card" : "saju-card"}?utm=pre_${p.key}`} className="mt-3 block rounded-xl bg-gradient-to-b from-[#FFE58A] to-[#F2C94C] px-4 py-3 text-center text-[14.5px] font-extrabold text-[#12224A]">{p.key === "tojeong-detail" ? `토정비결 한 장 먼저 받기 · ${MEMBER_LABEL}` : `사주명리 한 장 먼저 받기 · ${MEMBER_LABEL}`}</a>
         </div>
       )}
-      {after ? <div className="mt-4"><ReviewGate from={`ny_${p.key}`}>{formEl}</ReviewGate></div> : formEl}
+      {after ? <div className="mt-4"><ReviewGate from={`ny_${p.key}`} lang="ko">{formEl}</ReviewGate></div> : formEl}
     </div>
   );
 }
