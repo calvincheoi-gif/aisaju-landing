@@ -2,17 +2,26 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getProduct, NEWYEAR, won } from "@/lib/newyear/catalog";
-import { apiClaim, apiGenerate, apiGet, rememberOrder } from "@/lib/newyear/client";
+import { apiClaim, apiGenerate, apiGet, apiMember, rememberOrder } from "@/lib/newyear/client";
+import { isMemberFreeProduct } from "@/lib/newyear/member-offer";
+import { memberBegin, memberConfirm, memberSource, useMember } from "@/lib/member/client";
+import { track } from "@/lib/worries/links";
 import { statusView } from "@/lib/newyear/status";
 import type { PublicOrder } from "@/lib/newyear/types";
 import { siteConfig } from "@/lib/site-config";
 import NyPages, { saveFiles, type NyPagesHandle } from "./NyPages";
+import NyPrice from "./NyPrice";
 import NySaveSheet from "./NySaveSheet";
 import { inAppKind, openExternal, withSaveHint, type InAppKind } from "@/lib/newyear/inapp";
 
 /**
  * 2027 새해운 — 주문 한 건의 화면 (상태 안내 → 결제 → 생성/감수 대기 → 결과 저장).
  * 주소(/2027/o/<토큰>)가 곧 열쇠다. 이 주소로 다시 들어오면 언제든 결과를 다시 받을 수 있다.
+ *
+ * 한 장 상품(토정·사주)은 받는 길이 둘이다(2026-12-31~):
+ *   ① 멤버(카톡 채널 친구) 무료 — 채널을 추가하고 돌아오면 바로 만든다. 이미 멤버면 들어오자마자 만든다.
+ *   ② 채널 추가 없이 990원 송금 — 예전 흐름 그대로, 접어 둔 칸 안에 있다.
+ * 상세본(감수 상품)은 예전과 같다.
  */
 /* 990원 고정 금액 송금 링크 — 오행 앱의 990원 결제와 같은 것. 그 밖의 금액은 금액을 직접 적는 링크를 쓴다 */
 const KAKAOPAY_990 = "https://qr.kakaopay.com/2810060111525252010020951ef07460";
@@ -34,6 +43,15 @@ export default function NyOrderView({ token }: { token: string }) {
   const [sheet, setSheet] = useState<string[] | null>(null);
   /* 결제 단계: 송금 단추(카카오페이) 또는 계좌 복사를 거친 뒤에만 「송금 완료」가 나타난다 */
   const [payStep, setPayStep] = useState<"kakao" | "bank" | null>(null);
+  /* 멤버 무료: 채널 추가 화면을 열었는지 · 무료로 열지 못한 사유 · 990원 송금 칸을 펼쳤는지 */
+  const [memStep, setMemStep] = useState<"added" | null>(null);
+  const [memErr, setMemErr] = useState<string | null>(null);
+  const [memBlocked, setMemBlocked] = useState(false);    // 한도(기기당 1회 · 하루 수량)에 걸려 이 주문은 무료로 열 수 없다
+  const [payOpen, setPayOpen] = useState(false);
+  const memBusy = useRef(false);
+  const memAuto = useRef(false);
+  const joinRef = useRef<() => void>(() => undefined);
+  const member = useMember(() => joinRef.current());
   useEffect(() => {
     setInapp(inAppKind());
     const s = new URLSearchParams(window.location.search).get("save");
@@ -65,6 +83,19 @@ export default function NyOrderView({ token }: { token: string }) {
     }
   }, [o, p, token, load]);
 
+  /* 멤버 무료 — 한 장 상품이 아직 받는 길을 고르기 전(입금 대기)일 때만 해당한다 */
+  const memberOpen = !!p && isMemberFreeProduct(p);
+  const canMember = !!o && memberOpen && o.status === "awaiting_payment" && o.paymentStatus === "pending";
+  /* 채널 추가 화면에서 돌아오는 순간(멤버가 되는 순간) 바로 만든다 */
+  joinRef.current = () => { if (canMember) void claimMember(); };
+  /* 이미 멤버인 분은 들어오자마자 만든다(한 주문에 한 번만 시도) */
+  useEffect(() => {
+    if (!canMember || !member || memAuto.current) return;
+    memAuto.current = true;
+    void claimMember(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canMember, member]);
+
   /* 기다리는 상태에서는 정해진 간격으로 다시 확인한다 */
   useEffect(() => {
     if (!view || !view.poll) return;
@@ -79,6 +110,16 @@ export default function NyOrderView({ token }: { token: string }) {
     const r = await apiClaim(token, payer.trim());
     setBusy(null);
     if (!r.ok || !r.order) { setMsg(r.error || "처리하지 못했습니다."); return; }
+    kicked.current = false; setO(r.order);
+  }
+  /** 멤버(카톡 채널 친구) 무료로 받기 — 서버가 한도 안이면 바로 생성 대기로 넘긴다. 못 열면 사유를 보여 주고 990원 칸을 펼친다 */
+  async function claimMember(auto = false) {
+    if (memBusy.current) return;
+    memBusy.current = true; setBusy("member"); setMsg(null); setMemErr(null);
+    const r = await apiMember(token, memberSource() || "chadd");
+    memBusy.current = false; setBusy(null);
+    if (!r.ok || !r.order) { setMemErr(r.error || "지금은 무료로 열지 못했습니다. 잠시 뒤 다시 눌러 주세요."); if (r.status === 403 || r.status === 409 || r.status === 429) { setMemBlocked(true); setPayOpen(true); } return; }
+    if (r.order.paymentStatus === "none") track("member_free", { item: r.order.productKey, auto });
     kicked.current = false; setO(r.order);
   }
   async function retry() {
@@ -153,6 +194,44 @@ export default function NyOrderView({ token }: { token: string }) {
   const url = typeof window !== "undefined" ? window.location.href.split("?")[0] : "";
   const next = p.next ? getProduct(p.next) : undefined;
 
+  /* 송금 칸의 안쪽 — 한 장 상품은 접어 둔 칸 안에, 상세본은 바로 보이는 칸 안에 넣는다.
+     2026-11-26 소장님 확정 흐름: ① 이름 → ② 송금(카카오페이 또는 계좌 복사) → ③ 그제야 나타나는 「송금 완료」 → 바로 생성.
+     「송금 완료」는 고객의 신고이고 사이트가 실제 송금을 보지는 못한다. 입금 대조는 매일 저녁 보고로 한다. */
+  const payBox = needPay ? (
+    <>
+      <div className="flex items-baseline justify-between border-b border-[#EEF2F7] pb-3"><span className="text-[13px] text-[#64748B]">결제 금액 <span className="text-[11.5px]">(부가세 포함)</span></span><span className="text-[22px] font-black text-[#3B6CF5]">{won(o.price)}</span></div>
+      <ol className="mt-3 space-y-1.5 text-[13.5px] leading-relaxed text-[#334155]">
+        <li className="break-keep">1. 송금하실 분의 <b>이름(실명)</b>을 적습니다.</li>
+        <li className="break-keep">2. 카카오페이 또는 계좌이체로 <b>{won(o.price)}</b>을 송금합니다.</li>
+        <li className="break-keep">3. 돌아와서 <b className="whitespace-nowrap">{"「송금\u00A0완료」"}</b>를 누르면 {p.review ? `입금 확인 뒤 초안·감수를 거쳐 영업일 ${siteConfig.payment.leadTimeDays}일 안에 전달합니다.` : "바로 만들어집니다."}</li>
+      </ol>
+      <label className="mt-4 block text-[13px] font-bold text-[#334155]">① 송금하실 분 이름 <span className="font-medium text-[#94A3B8]">· 카카오페이·은행에 표시되는 실명과 같게</span></label>
+      <input value={payer} onChange={(e) => setPayer(e.target.value)} maxLength={20} placeholder="예: 홍길동" className="mt-1.5 w-full rounded-xl border border-[#DCE7F8] bg-white px-3.5 py-3 text-[15px] outline-none focus:border-[#3B6CF5]" />
+      <p className="mt-4 text-[13px] font-bold text-[#334155]">② 송금하기</p>
+      {payer.trim().length >= 2 ? (
+        <a href={o.price === 990 ? KAKAOPAY_990 : siteConfig.payment.kakaoPayUrl} target="_blank" rel="noopener noreferrer" onClick={() => setPayStep("kakao")} className="mt-1.5 block rounded-xl bg-[#FEE500] px-4 py-3.5 text-center text-[15px] font-extrabold text-[#3C1E1E]">카카오페이로 송금하기{o.price === 990 ? " (990원)" : ""}</a>
+      ) : (
+        <button type="button" onClick={() => setMsg("①에 송금하실 분의 이름을 먼저 적어 주세요.")} className="mt-1.5 block w-full rounded-xl bg-[#FEE500]/50 px-4 py-3.5 text-center text-[15px] font-extrabold text-[#3C1E1E]/60">카카오페이로 송금하기{o.price === 990 ? " (990원)" : ""}</button>
+      )}
+      {siteConfig.payment.account && (
+        <div className="mt-2.5 rounded-xl bg-[#F7FAFF] px-3.5 py-3">
+          <p className="text-[12px] font-bold text-[#334155]">계좌이체</p>
+          <p className="mt-0.5 text-[14.5px] font-extrabold text-[#12224A]">{siteConfig.payment.bank} {siteConfig.payment.account}</p>
+          <p className="text-[12px] text-[#64748B]">예금주 {siteConfig.payment.holder}</p>
+          <button type="button" onClick={() => { if (payer.trim().length < 2) { setMsg("①에 송금하실 분의 이름을 먼저 적어 주세요."); return; } copy(siteConfig.payment.account, "계좌번호를 복사했습니다. 이체하신 뒤 아래 「송금 완료」를 눌러 주세요."); setPayStep("bank"); }} className="mt-1 text-[12.5px] font-bold text-[#3B6CF5]">계좌번호 복사</button>
+        </div>
+      )}
+      {payStep && (
+        <>
+          <p className="mt-4 text-[13px] font-bold text-[#334155]">③ 송금을 마치셨나요?</p>
+          <button onClick={() => void claim()} disabled={!!busy} className="mt-1.5 block w-full rounded-full bg-gradient-to-b from-[#6896FF] to-[#3B6CF5] px-5 py-3.5 text-[15.5px] font-extrabold text-white shadow-[0_8px_20px_rgba(59,108,245,.28)] disabled:opacity-60">{busy === "claim" ? "확인 중…" : p.review ? "송금 완료" : "송금 완료 · 결과 받기"}</button>
+          <p className="mt-1.5 break-keep text-center text-[11.5px] text-[#94A3B8]">{payStep === "kakao" ? "카카오페이에서 송금을 마친 뒤 눌러 주세요." : "이체를 마친 뒤 눌러 주세요."} 입금은 매일 대조합니다.</p>
+        </>
+      )}
+      <p className="mt-2.5 break-keep text-[11.5px] leading-relaxed text-[#94A3B8]">{p.review ? "개인 맞춤으로 제작하는 디지털 콘텐츠로, 초안 작성이 시작되기 전에는 전액 환불되며 제작이 시작된 뒤에는 청약철회가 제한될 수 있습니다." : "송금 완료 뒤 바로 제공되는 디지털 콘텐츠로, 제공된 뒤에는 청약철회가 제한될 수 있습니다."} 문의·환불은 위 <b className="text-[#64748B]">접수번호({o.refNo})</b>와 송금 일시로 접수합니다. <a href="/legal/#t3-ny" target="_blank" className="font-semibold text-[#3B6CF5] underline">새해운 환불 기준 보기</a></p>
+    </>
+  ) : null;
+
   return (
     <Shell>
       {/* 한 줄 소개는 폭 전체를 쓰고(가운뎃점에서 줄이 끊기지 않게), 접수번호는 이름 줄 오른쪽에 둔다 */}
@@ -190,42 +269,44 @@ export default function NyOrderView({ token }: { token: string }) {
         </div>
       )}
 
-      {/* 결제 안내 — 2026-11-26 소장님 확정 흐름: ① 이름 → ② 송금(카카오페이 또는 계좌 복사) → ③ 그제야 나타나는 「송금 완료」 → 바로 생성.
-          「송금 완료」는 고객의 신고이고 사이트가 실제 송금을 보지는 못한다. 입금 대조는 매일 저녁 보고로 한다. */}
-      {needPay && (
-        <div className="mt-4 rounded-2xl border border-[#DCE7F8] bg-white px-4 py-4">
-          <div className="flex items-baseline justify-between border-b border-[#EEF2F7] pb-3"><span className="text-[13px] text-[#64748B]">결제 금액 <span className="text-[11.5px]">(부가세 포함)</span></span><span className="text-[22px] font-black text-[#3B6CF5]">{won(o.price)}</span></div>
-          <ol className="mt-3 space-y-1.5 text-[13.5px] leading-relaxed text-[#334155]">
-            <li className="break-keep">1. 송금하실 분의 <b>이름(실명)</b>을 적습니다.</li>
-            <li className="break-keep">2. 카카오페이 또는 계좌이체로 <b>{won(o.price)}</b>을 송금합니다.</li>
-            <li className="break-keep">3. 돌아와서 <b className="whitespace-nowrap">{"「송금\u00A0완료」"}</b>를 누르면 {p.review ? `입금 확인 뒤 초안·감수를 거쳐 영업일 ${siteConfig.payment.leadTimeDays}일 안에 전달합니다.` : "바로 만들어집니다."}</li>
-          </ol>
-          <label className="mt-4 block text-[13px] font-bold text-[#334155]">① 송금하실 분 이름 <span className="font-medium text-[#94A3B8]">· 카카오페이·은행에 표시되는 실명과 같게</span></label>
-          <input value={payer} onChange={(e) => setPayer(e.target.value)} maxLength={20} placeholder="예: 홍길동" className="mt-1.5 w-full rounded-xl border border-[#DCE7F8] bg-white px-3.5 py-3 text-[15px] outline-none focus:border-[#3B6CF5]" />
-          <p className="mt-4 text-[13px] font-bold text-[#334155]">② 송금하기</p>
-          {payer.trim().length >= 2 ? (
-            <a href={o.price === 990 ? KAKAOPAY_990 : siteConfig.payment.kakaoPayUrl} target="_blank" rel="noopener noreferrer" onClick={() => setPayStep("kakao")} className="mt-1.5 block rounded-xl bg-[#FEE500] px-4 py-3.5 text-center text-[15px] font-extrabold text-[#3C1E1E]">카카오페이로 송금하기{o.price === 990 ? " (990원)" : ""}</a>
-          ) : (
-            <button type="button" onClick={() => setMsg("①에 송금하실 분의 이름을 먼저 적어 주세요.")} className="mt-1.5 block w-full rounded-xl bg-[#FEE500]/50 px-4 py-3.5 text-center text-[15px] font-extrabold text-[#3C1E1E]/60">카카오페이로 송금하기{o.price === 990 ? " (990원)" : ""}</button>
-          )}
-          {siteConfig.payment.account && (
-            <div className="mt-2.5 rounded-xl bg-[#F7FAFF] px-3.5 py-3">
-              <p className="text-[12px] font-bold text-[#334155]">계좌이체</p>
-              <p className="mt-0.5 text-[14.5px] font-extrabold text-[#12224A]">{siteConfig.payment.bank} {siteConfig.payment.account}</p>
-              <p className="text-[12px] text-[#64748B]">예금주 {siteConfig.payment.holder}</p>
-              <button type="button" onClick={() => { if (payer.trim().length < 2) { setMsg("①에 송금하실 분의 이름을 먼저 적어 주세요."); return; } copy(siteConfig.payment.account, "계좌번호를 복사했습니다. 이체하신 뒤 아래 「송금 완료」를 눌러 주세요."); setPayStep("bank"); }} className="mt-1 text-[12.5px] font-bold text-[#3B6CF5]">계좌번호 복사</button>
-            </div>
-          )}
-          {payStep && (
+      {/* 멤버 무료(2026-12-31~) — 카톡 채널 친구는 한 장 요약을 무료로 받는다. 채널을 추가하고 이 화면으로 돌아오면 바로 만든다 */}
+      {needPay && memberOpen && (
+        <div className="mt-4 rounded-2xl border-2 border-[#F2C94C] bg-white px-4 py-4 shadow-[0_8px_22px_rgba(242,201,76,.18)]">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="break-keep text-[15px] font-extrabold text-[#12224A]">카톡 채널 친구는 무료</span>
+            <NyPrice p={p} className="shrink-0 whitespace-nowrap text-[17px] font-black text-[#B7791F]" />
+          </div>
+          {memBlocked ? null : member ? (
             <>
-              <p className="mt-4 text-[13px] font-bold text-[#334155]">③ 송금을 마치셨나요?</p>
-              <button onClick={() => void claim()} disabled={!!busy} className="mt-1.5 block w-full rounded-full bg-gradient-to-b from-[#6896FF] to-[#3B6CF5] px-5 py-3.5 text-[15.5px] font-extrabold text-white shadow-[0_8px_20px_rgba(59,108,245,.28)] disabled:opacity-60">{busy === "claim" ? "확인 중…" : p.review ? "송금 완료" : "송금 완료 · 결과 받기"}</button>
-              <p className="mt-1.5 break-keep text-center text-[11.5px] text-[#94A3B8]">{payStep === "kakao" ? "카카오페이에서 송금을 마친 뒤 눌러 주세요." : "이체를 마친 뒤 눌러 주세요."} 입금은 매일 대조합니다.</p>
+              <p className="mt-2 break-keep text-[13.5px] leading-relaxed text-[#475569]">✓ 채널 멤버로 확인했습니다. 바로 만들어 드립니다.</p>
+              <button type="button" onClick={() => void claimMember()} disabled={!!busy} className="mt-3 block w-full rounded-full bg-gradient-to-b from-[#6896FF] to-[#3B6CF5] px-5 py-3.5 text-[15.5px] font-extrabold text-white shadow-[0_8px_20px_rgba(59,108,245,.28)] disabled:opacity-60">{busy === "member" ? "확인 중…" : "멤버 무료로 받기"}</button>
+            </>
+          ) : (
+            <>
+              <p className="mt-2 break-keep text-[13.5px] leading-relaxed text-[#475569]">카카오톡 채널을 추가하면 이 한 장을 <b>무료</b>로 바로 만들어 드립니다. 월·목 아침에는 읽을거리도 보내 드려요.</p>
+              <button type="button" onClick={() => { memberBegin(`ny_${p.key}`); setMemStep("added"); }} className="mt-3 block w-full rounded-xl bg-[#FEE500] px-4 py-3.5 text-center text-[15.5px] font-extrabold text-[#3C1E1E]">카톡 채널 추가하고 무료로 받기</button>
+              {memStep === "added" && (
+                <>
+                  <button type="button" onClick={() => { memberConfirm(`ny_${p.key}`); void claimMember(); }} disabled={!!busy} className="mt-2 block w-full rounded-full bg-gradient-to-b from-[#6896FF] to-[#3B6CF5] px-5 py-3.5 text-[15.5px] font-extrabold text-white shadow-[0_8px_20px_rgba(59,108,245,.28)] disabled:opacity-60">{busy === "member" ? "확인 중…" : "채널 추가했어요 · 무료로 받기"}</button>
+                  <p className="mt-1.5 break-keep text-center text-[11.5px] text-[#94A3B8]">채널 추가를 마치고 이 화면으로 돌아오면 자동으로 만들어집니다.</p>
+                </>
+              )}
             </>
           )}
-          <p className="mt-2.5 break-keep text-[11.5px] leading-relaxed text-[#94A3B8]">{p.review ? "개인 맞춤으로 제작하는 디지털 콘텐츠로, 초안 작성이 시작되기 전에는 전액 환불되며 제작이 시작된 뒤에는 청약철회가 제한될 수 있습니다." : "송금 완료 뒤 바로 제공되는 디지털 콘텐츠로, 제공된 뒤에는 청약철회가 제한될 수 있습니다."} 문의·환불은 위 <b className="text-[#64748B]">접수번호({o.refNo})</b>와 송금 일시로 접수합니다. <a href="/legal/#t3-ny" target="_blank" className="font-semibold text-[#3B6CF5] underline">새해운 환불 기준 보기</a></p>
+          {memErr && <p role="status" className="mt-2.5 break-keep rounded-xl bg-[#FFF7ED] px-3.5 py-2.5 text-[13px] font-semibold leading-relaxed text-[#B45309]">{memErr}</p>}
+          <p className="mt-2.5 break-keep text-[11.5px] leading-relaxed text-[#94A3B8]">한 기기에서 상품마다 1회 무료입니다. 채널 추가만으로는 연락처를 받지 않습니다.</p>
         </div>
       )}
+
+      {/* 결제 안내 — 한 장 상품은 「채널 추가 없이 990원으로 받기」를 눌러야 펼쳐진다. 상세본은 예전처럼 바로 보인다 */}
+      {needPay && (memberOpen ? (
+        <details className="mt-3 rounded-2xl border border-[#DCE7F8] bg-white" open={payOpen} onToggle={(e) => setPayOpen((e.currentTarget as HTMLDetailsElement).open)}>
+          <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3.5 text-[13.5px] font-bold text-[#475569] [&::-webkit-details-marker]:hidden"><span>채널 추가 없이 {won(o.price)}으로 받기</span><span aria-hidden className="text-[#94A3B8]">{payOpen ? "▴" : "▾"}</span></summary>
+          <div className="px-4 pb-4">{payBox}</div>
+        </details>
+      ) : (
+        <div className="mt-4 rounded-2xl border border-[#DCE7F8] bg-white px-4 py-4">{payBox}</div>
+      ))}
 
       {/* 상세본: 입금 신고 뒤 기다리는 동안 */}
       {(p.review || (o.status === "awaiting_payment" && o.paymentStatus === "claimed")) && o.status !== "ready" && !needPay && o.status !== "cancelled" && (
@@ -274,7 +355,7 @@ export default function NyOrderView({ token }: { token: string }) {
                 <a key={k} href={`${NEWYEAR.path}/${k}?utm=after_free`} className="rounded-2xl bg-[#12224A] px-3.5 py-3.5 text-white">
                   <span className="block text-[11.5px] font-bold text-[#9DB8F5]">{k === "tojeong-card" ? "음력 열두 달 신수" : "나의 기질로 읽는 한 해"}</span>
                   <span className="mt-0.5 block break-keep text-[14.5px] font-extrabold">{q.name}</span>
-                  <span className="mt-1.5 inline-block rounded-full bg-[#FFE066] px-2.5 py-0.5 text-[12.5px] font-black text-[#12224A]">{won(q.price)}</span>
+                  <NyPrice p={q} className="mt-1.5 inline-block rounded-full bg-[#FFE066] px-2.5 py-0.5 text-[12.5px] font-black text-[#12224A]" />
                 </a>
               ); })}
             </div>
@@ -285,7 +366,7 @@ export default function NyOrderView({ token }: { token: string }) {
               <span className="shrink-0 rounded-full bg-[#FFE066] px-3 py-1.5 text-[13.5px] font-black text-[#12224A]">{won(next.price)}</span>
             </a>
           )}
-          <a href={siteConfig.channels.kakaoChannelAdd} target="_blank" rel="noopener" className="mt-2.5 block rounded-2xl border border-[#DCE7F8] bg-white px-4 py-3.5 text-center text-[13.5px] font-bold text-[#12224A]">카카오톡 채널 추가 — 월·목 읽을거리 받아 보기</a>
+          <a href={siteConfig.channels.kakaoChannelAdd} target="_blank" rel="noopener" className="mt-2.5 block rounded-2xl border border-[#DCE7F8] bg-white px-4 py-3.5 text-center text-[13.5px] font-bold text-[#12224A]">{member ? "카카오톡 채널 — 월·목 읽을거리 받아 보기" : "카카오톡 채널 추가 — 한 장 요약 무료 · 월·목 읽을거리"}</a>
         </>
       )}
 

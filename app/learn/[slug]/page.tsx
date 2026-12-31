@@ -282,10 +282,10 @@ export default async function LearnPostPage({
               >
                 <span>
                   <span className="block text-[15px] font-bold text-ink-900">
-                    AI 오행 해설 · 990원
+                    AI 오행 해설 · 카톡 채널 친구 무료
                   </span>
                   <span className="mt-0.5 block text-[12.5px] text-body">
-                    진단 결과를 자동으로 풀어 드립니다
+                    진단 결과를 PDF·폰 배경화면으로 바로 받습니다
                   </span>
                 </span>
                 <span className="text-[18px] text-body">›</span>

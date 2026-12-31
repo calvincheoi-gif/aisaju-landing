@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { getProduct, NEWYEAR, PRODUCTS, won, type Product } from "@/lib/newyear/catalog";
+import { getProduct, NEWYEAR, PRODUCTS, type Product } from "@/lib/newyear/catalog";
 import { recentOrders, type RecentOrder } from "@/lib/newyear/client";
 import { SEASON, seasonState, startLabel } from "@/lib/newyear/season";
+import { isMemberFreeProduct, MEMBER_WHO } from "@/lib/newyear/member-offer";
+import { useMember } from "@/lib/member/client";
+import NyPrice from "./NyPrice";
 
 /**
- * 2027 새해운 — 상품 목록 (무료 주역 → 990원 한 장 → 상세본 순으로 선택을 넓힌다).
+ * 2027 새해운 — 상품 목록 (무료 주역 → 한 장 요약(멤버 무료 · 그 밖에는 990원) → 상세본 순으로 선택을 넓힌다).
  * 가격·장수·형식은 lib/newyear/catalog.ts 한 곳에서 온다.
  */
 const FAMILY: { key: Product["family"]; title: string; what: string; tone: string; ring: string }[] = [
@@ -24,10 +27,10 @@ function ProductRow({ p, tone, pre = false }: { p: Product; tone: string; pre?: 
       <span className="min-w-0 flex-1">
         <span className="flex items-start justify-between gap-2.5">
           <span className="block break-keep text-[15px] font-extrabold leading-snug text-[#12224A]">{p.name}</span>
-          <span className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[13.5px] font-extrabold ${p.price === 0 ? "bg-[#FFF3BF] text-[#7A5B00]" : "bg-[#EEF3FB] text-[#12224A]"}`}>{won(p.price)}</span>
+          <NyPrice p={p} className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[13.5px] font-extrabold ${p.price === 0 || isMemberFreeProduct(p) ? "bg-[#FFF3BF] text-[#7A5B00]" : "bg-[#EEF3FB] text-[#12224A]"}`} />
         </span>
         <span className="mt-1 block whitespace-nowrap text-[12.5px] leading-snug text-[#64748B]">{p.format}</span>
-        <span className="block whitespace-nowrap text-[12.5px] font-semibold leading-snug" style={{ color: tone }}>{p.review ? (pre ? `${startLabel(true)} 오픈 · 감수 후 전달` : "소장 감수 후 전달") : "바로 받기"}</span>
+        <span className="block whitespace-nowrap text-[12.5px] font-semibold leading-snug" style={{ color: tone }}>{p.review ? (pre ? `${startLabel(true)} 오픈 · 감수 후 전달` : "소장 감수 후 전달") : isMemberFreeProduct(p) ? `${MEMBER_WHO} 무료 · 바로 받기` : "바로 받기"}</span>
       </span>
     </Link>
   );
@@ -37,13 +40,15 @@ export default function NyCatalog() {
   const [recent, setRecent] = useState<RecentOrder[]>([]);
   const [pre, setPre] = useState(false);
   useEffect(() => { setRecent(recentOrders()); setPre(seasonState() === "pre"); }, []);
+  const member = useMember();
   return (
     <div className="mx-auto w-full max-w-[560px] px-5 pb-16 pt-6">
       <div className="text-center">
         <span className="inline-block rounded-full bg-[#12224A] px-3.5 py-1.5 text-[12px] font-bold tracking-wide text-white">2027 {NEWYEAR.ganji}年 · 새해운</span>
         <h1 className="mt-4 break-keep text-[27px] font-black leading-[1.3] tracking-[-0.03em] text-[#12224A]">2027 정미년 새해운,<br />한 장으로 먼저 받아 보세요</h1>
         <p className="mt-2 text-[12.5px] font-bold text-[#A87B22]">{pre ? `사전 오픈 · 한 장 3종은 지금 바로 · 상세본은 ${startLabel(true)} 오픈` : `${SEASON.label} · ${startLabel(true)} ~ ${SEASON.endLabel}까지만 열려요`}</p>
-        <p className="mx-auto mt-3 max-w-[420px] break-keep text-[14.5px] leading-relaxed text-[#64748B] [text-wrap:balance]">주역 카드는 무료, 한 장 요약은 990원. 더 깊이 보고 싶을 때만 상세 리포트로 넘어가면 됩니다.</p>
+        <p className="mx-auto mt-3 max-w-[420px] break-keep text-[14.5px] leading-relaxed text-[#64748B] [text-wrap:balance]">주역 카드는 무료, 한 장 요약은 {MEMBER_WHO} 무료.<br />더 깊이 보고 싶을 때만 상세 리포트로 넘어가면 됩니다.</p>
+        {member && <p className="mx-auto mt-2.5 inline-block rounded-full bg-[#12224A] px-3.5 py-1.5 text-[12.5px] font-bold text-[#FFE58A]">✓ 카톡 채널 멤버 · 한 장 요약 무료</p>}
       </div>
 
       {recent.length > 0 && (
@@ -77,7 +82,7 @@ export default function NyCatalog() {
         <h2 className="text-[16px] font-black">받는 방법</h2>
         <ol className="mt-3 space-y-2.5 text-[13.5px] leading-relaxed text-[#DCE7F8]">
           <li className="break-keep"><b className="text-white">1. 고르고 입력</b> — 상품에 필요한 정보만 적습니다. 주역 카드는 질문만 있으면 됩니다.</li>
-          <li className="break-keep"><b className="text-white">2. 한 장은 빠르게</b> — 송금하고 <span className="whitespace-nowrap">「송금 완료」</span>를 누르시면 바로 만들어집니다.</li>
+          <li className="break-keep"><b className="text-white">2. 한 장은 빠르게</b> — 카카오톡 채널을 추가하면 무료로 바로 만들어집니다. 채널 추가 없이 990원 송금으로도 받을 수 있습니다.</li>
           <li className="break-keep"><b className="text-white">3. 상세본은 감수 후</b> — 초안을 최형철 소장이 직접 확인하고 고친 뒤 전달합니다.</li>
         </ol>
       </section>

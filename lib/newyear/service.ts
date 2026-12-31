@@ -3,18 +3,20 @@
  *
  *   createOrder   신청 → 산출(엔진) → 주문 저장. 무료 카드는 여기서 바로 완성한다.
  *   claimPayment  고객의 「입금 완료」 신고. 한 장 상품은 생성 대기로, 상세본은 입금 확인 대기로.
+ *   claimMemberFree  멤버(카톡 채널 친구) 무료 발행 — 한 장 상품만. 기기당·하루 한도 안에서 생성 대기로 (2026-12-31~).
  *   generateCard  한 장 상품 자동 생성(AI 초안 1회). 한 주문에 한 번만 돈다.
  *   admin*        입금 확인·초안·저장·승인·전달 — 상세본의 감수 흐름.
  */
 import { randomUUID } from "crypto";
 import { getProduct, PRODUCTS, type Product } from "./catalog";
-import { productOpen, seasonState, startLabel } from "./season";
+import { isMemberFreeOrder, isMemberFreeProduct, memberLimits } from "./member-offer";
+import { productOpen, SEASON, seasonState, startLabel } from "./season";
 import { checkContent } from "./content/validate";
 import { draftPartCount, priorDigest } from "./content/parts";
 import { DraftError, runDraft, type DraftContext } from "./content/writer";
 import { compute, InputError } from "./engines";
 import { TEMPLATE_VERSION, type FieldValues } from "./render/spec";
-import { beginGeneration, countByDevice, countUnconfirmedClaims, getById, getByToken, insertOrder, listOpenNotices, listUnconfirmedClaims, markNoticeMatched, saveNotice, updateById } from "./store/server";
+import { beginGeneration, countByDevice, countMemberFree, countUnconfirmedClaims, getById, getByToken, insertOrder, listOpenNotices, listUnconfirmedClaims, markNoticeMatched, saveNotice, updateById } from "./store/server";
 import { nameMatches, noticeKey, parseAmount, pickOrder } from "./paynotice";
 import type { OrderInput, OrderRow } from "./types";
 
@@ -26,6 +28,8 @@ export { InputError };
 export const REVIEWER = "최형철";
 /** 「입금 완료」만으로 바로 만드는 상품(990원 한 장) */
 const CLAIM_PRODUCTS = PRODUCTS.filter((x) => x.pay === "claim").map((x) => x.key as string);
+/** 멤버(카톡 채널 친구)에게 무료로 여는 상품(한 장 2종) — 정책은 member-offer.ts */
+const MEMBER_PRODUCTS = PRODUCTS.filter(isMemberFreeProduct).map((x) => x.key as string);
 /** 입금 확인 전 자동 생성 한도(최근 24시간, 미확인 건수). 넘으면 입금 확인 뒤에 만든다. 환경변수 NY_MAX_UNCONFIRMED 로 조정 */
 const MAX_UNCONFIRMED_AUTO = Math.max(0, Number(process.env.NY_MAX_UNCONFIRMED ?? 20) || 0);
 /**
@@ -113,6 +117,31 @@ export async function claimPayment(token: string, payerName: string): Promise<Or
   return row;
 }
 
+/**
+ * 멤버(카톡 채널 친구) 무료 발행 — 한 장 상품만 (2026-12-31~).
+ * 입금 대기 중인 주문을 「무료」로 바꾸고 생성 대기로 넘긴다. 생성은 990원 길과 똑같이 generateCard 가 한다.
+ *
+ * 멤버인지는 브라우저가 알려 준다(public/member.js · 신뢰 방식). 그래서 AI 비용은 여기서 두 겹으로 막는다:
+ *   ① 한 기기에서 상품마다 정해진 횟수(기본 1번, 이번 시즌 동안 · 만들다 실패한 건은 세지 않는다)   ② 하루 전체 건수(기본 30건)
+ * 한도를 넘으면 무료로 열지 않고 사유를 알려 준다 — 고객은 990원 송금 길로 계속 받을 수 있다.
+ */
+export async function claimMemberFree(token: string, source?: string): Promise<OrderRow> {
+  const o = await getByToken(token);
+  if (!o) throw new FlowError("신청 내역을 찾지 못했습니다.", 404);
+  const p = getProduct(o.product_key)!;
+  if (!isMemberFreeProduct(p)) throw new FlowError("이 상품은 멤버 무료 대상이 아닙니다.", 400);
+  if (o.payment_status !== "pending" || o.status !== "awaiting_payment") return o;   // 이미 무료로 열렸거나 결제 신고·확인·취소된 건은 그대로(두 번 눌러도 안전)
+  const lim = memberLimits();
+  if (!lim.enabled) throw new FlowError("지금은 멤버 무료 발행을 잠시 쉬고 있습니다. 아래 990원 송금으로 바로 받으실 수 있어요.", 403);
+  const seasonStart = new Date(`${SEASON.preStart}T00:00:00+09:00`).toISOString();
+  if (o.device_code && (await countMemberFree({ productKeys: MEMBER_PRODUCTS, sinceIso: seasonStart, device: o.device_code, productKey: p.key, skipFailed: true })) >= lim.perDevice)
+    throw new FlowError("이 기기에서는 이 상품을 이미 무료로 받으셨어요. 한 장 더는 아래 990원 송금으로 받을 수 있습니다.", 409);
+  const dayAgo = new Date(Date.now() - 24 * 3600_000).toISOString();
+  if ((await countMemberFree({ productKeys: MEMBER_PRODUCTS, sinceIso: dayAgo })) >= lim.dailyMax)
+    throw new FlowError("오늘 준비한 멤버 무료분이 모두 나갔습니다. 내일 다시 오시거나, 아래 990원 송금으로 지금 받으실 수 있어요.", 429);
+  return updateById(o.id, { price: 0, payment_status: "none", status: "queued", paid_claimed_at: new Date().toISOString(), review_note: `멤버 무료(${clip(source, 12) || "chadd"})` });
+}
+
 /** 입금 확인 처리 — 한 장 상품은 생성 대기(queued)로. 실제 생성은 바로 이어서 하거나, 고객 화면이 열려 있으면 화면이 건다 */
 async function confirmAndQueue(o: OrderRow): Promise<OrderRow> {
   const status = o.status === "awaiting_payment" || o.status === "cancelled" ? "queued" : o.status;
@@ -143,7 +172,8 @@ export async function generateCard(token: string): Promise<OrderRow> {
   if (!cur) throw new FlowError("신청 내역을 찾지 못했습니다.", 404);
   const p = getProduct(cur.product_key)!;
   if (p.review || p.pay === "free") return cur;
-  if (!(cur.payment_status === "claimed" || cur.payment_status === "confirmed")) throw new FlowError("입금 완료를 먼저 눌러 주세요.", 402);
+  /* 만들 수 있는 주문: 송금 완료를 누른 건 · 입금 확인된 건 · 멤버 무료로 연 건 */
+  if (!(cur.payment_status === "claimed" || cur.payment_status === "confirmed" || isMemberFreeOrder(p, cur.payment_status))) throw new FlowError("입금 완료를 먼저 눌러 주세요.", 402);
   const o = await beginGeneration(token);
   if (!o) return (await getByToken(token)) ?? cur;          // 이미 만들었거나 만드는 중
   try {

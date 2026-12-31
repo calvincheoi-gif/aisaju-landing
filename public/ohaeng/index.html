@@ -619,7 +619,21 @@ h1.big{font-size:41.1px;margin-bottom:6px}
 .xs.deep span{color:#5B7292;opacity:1}
 .paym{display:none;position:fixed;inset:0;background:rgba(10,25,60,.45);z-index:999;align-items:flex-end;justify-content:center}
 .paym.on{display:flex}
-.pay-in{width:100%;max-width:470px;background:#fff;border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+.pay-in{width:100%;max-width:470px;background:#fff;border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px));max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow-y:auto}
+/* ═══ 멤버 무료(2026-12-31) — 카톡 채널 친구에게는 프리미엄 세트를 무료로 연다. 990원 결제는 접어 둔 칸(.pay-alt) 안에 있다 ═══ */
+.pay-mem{margin:12px 0 2px;padding:13px 12px;border-radius:14px;background:#FFFBEA;border:1.5px solid #F2C94C}
+.pm-d{margin:0;font-size:13.6px;line-height:1.6;color:#33445F;word-break:keep-all}
+.pm-d b{color:#16233A}
+.pm-a{display:block;width:100%;margin-top:10px;background:#FEE500;border:0;border-radius:14px;padding:14px;font-size:15.5px;font-weight:900;color:#191919;font-family:inherit;cursor:pointer}
+.pay-alt{margin-top:10px;border:1.5px solid #DCE8F7;border-radius:14px;padding:0 12px}
+.pay-alt>summary{list-style:none;cursor:pointer;padding:12px 2px;font-size:13.4px;font-weight:800;color:#5B7292}
+.pay-alt>summary::-webkit-details-marker{display:none}
+.pay-alt>summary::after{content:" ▾";color:#9AA7BD}
+.pay-alt[open]>summary::after{content:" ▴"}
+.pay-alt[open]{padding-bottom:12px}
+.pay-alt.solo{border:0;padding:0}
+s.mfs{opacity:.6;font-weight:600;margin-right:2px}
+.nostrike s.mfs{display:none}
 .pay-t{font-size:17.5px;font-weight:900;color:#16233A}
 .pay-p{font-size:13.4px;color:#5B7292;margin-top:3px;font-weight:600}
 .pay-s{margin:13px 0 4px;padding-left:20px}
@@ -1977,8 +1991,8 @@ ko:{
  insIos1:'아래쪽 <b>공유 버튼(⬆)</b>을 누르세요', insIos2:'목록에서 <b>「홈 화면에 추가」</b>를 고르세요', insIos3:'오른쪽 위 <b>추가</b>를 누르면 끝입니다',
  insAnd1:'주소창 오른쪽 <b>⋮ 메뉴</b>를 누르세요', insAnd2:'<b>「홈 화면에 추가」</b> 또는 <b>「앱 설치」</b>를 고르세요', insAnd3:'<b>설치</b>를 누르면 아이콘이 생깁니다',
  repLenT:'리포트 분량', repPage:'매', repCnt:'개', rpSol:'솔루션',
-  tier1:'간편 · 폰 반 화면', tier2:'보통 · 폰 한 화면', tier3:'디테일 · 폰 두 화면', tier9:'프리미엄 · 990원',
-  tierP:'프리미엄 · 990원 — PDF + 배경화면 세트',
+  tier1:'간편 · 폰 반 화면', tier2:'보통 · 폰 한 화면', tier3:'디테일 · 폰 두 화면', tier9:'프리미엄 · 멤버 무료',
+  tierP:'프리미엄 · 카톡 채널 친구 무료 — PDF + 배경화면 세트',
   kb1:'기', kb2:'승', kb3:'전', kb4:'결',
   skipCal:'보정 없이 바로 리포트 만들기 →',
   csNo:'접수에 실패했습니다. 잠시 후 다시 시도해 주세요.',
@@ -1990,8 +2004,8 @@ ko:{
   wpFixD:'폰 기종과 화면 비율이 제각각이라 위아래 여백이 생기거나 일부가 잘릴 수 있습니다. 그럴 때는 아래 문구를 복사해 ChatGPT·Gemini 같은 AI에 이미지와 함께 넣으면 내 화면에 맞게 다듬어 줍니다.',
   wpNo:'배경화면 생성에 실패했습니다.',
   calibNote:'전문가 상담은 사주팔자의 \'영점 조정\' 과정을 거치나 AI가 제시한 솔루션은 그 과정을 거치지 않으므로, 나에게 맞는 솔루션을 직접 선택·활용해 주세요.',
-  lockT:'여기까지 무료입니다', lockBtn:'990원으로 전부 받기',
-  lockD:'읽는 것은 무료, <b class="hl">갖는 것</b>은 프리미엄입니다. 990원',
+  lockT:'여기까지 무료입니다', lockBtn:'카톡 채널 친구는 무료로 전부 받기',
+  lockD:'읽는 것은 누구나, <b class="hl">갖는 것</b>은 카톡 채널 친구에게 무료로 드립니다. <s class="mfs">990원</s>',
   lk1:'PDF 리포트 — 표지·목차 갖춘 정식 조판', lk2:'내 화면 크기에 맞춘 폰 배경화면',
   lk3:'30일 실천 플랜', lk4:'자기점검 워크시트',
  rp5:'오행 다섯 기운 상세', rp6:'관계와 균형 심화', rp7:'30일 실천 플랜', rp8:'자기점검 워크시트',
@@ -2117,7 +2131,7 @@ en:{
  insAnd1:'Tap the <b>⋮ menu</b> next to the address bar', insAnd2:'Choose <b>Add to Home screen</b> or <b>Install app</b>', insAnd3:'Tap <b>Install</b> — the icon appears',
  repLenT:'Report length', repPage:'page(s)', repCnt:'', rpSol:'solutions',
   tier1:'Brief · half a screen', tier2:'Standard · one screen', tier3:'Detailed · two screens', tier9:'Premium',
-  tierP:'Premium — PDF + wallpaper set',
+  tierP:'Premium — PDF + wallpaper set · free for channel friends',
   kb1:'1', kb2:'2', kb3:'3', kb4:'4',
   skipCal:'Skip and go straight to the report →',
   csNo:'Submission failed. Please try again.',
@@ -2129,8 +2143,8 @@ en:{
   wpFixD:'Screen sizes differ by device, so you may see gaps or cropping. Copy the text below and give it to ChatGPT or Gemini with the image.',
   wpNo:'Could not create wallpapers.',
   calibNote:'An expert reading includes a calibration step against your birth chart; an AI-generated solution does not. Please choose what fits you.',
-  lockT:'Free ends here', lockBtn:'Unlock everything',
-  lockD:'Reading is free. <b class="hl">Keeping</b> is premium.',
+  lockT:'Free ends here', lockBtn:'Get everything free — channel friends',
+  lockD:'Reading is free for everyone. <b class="hl">Keeping</b> is free for KakaoTalk channel friends. <s class="mfs">990 KRW</s>',
   lk1:'PDF report with cover and contents', lk2:'Wallpaper sized to your screen',
   lk3:'30-day action plan', lk4:'Weekly self-check sheet',
  rp5:'The five elements in detail', rp6:'Relations and balance', rp7:'30-day action plan', rp8:'Weekly self-check',
@@ -2495,14 +2509,14 @@ Object.assign(L.ja, {
  askPH:'例) 生まれた時間が正確にわからない場合はどうすればよいですか?',
  askSend:'質問をコピーしてチャンネルを開く',
  /* ── 프리미엄 ── */
- lockT:'ここまでが無料です', lockBtn:'990ウォンですべて受け取る',
- lockD:'読むのは無料、<b class="hl">手元に残す</b>のはプレミアムです。990ウォン',
+ lockT:'ここまでが無料です', lockBtn:'チャンネルの友だちは無料ですべて受け取る',
+ lockD:'読むのはどなたでも、<b class="hl">手元に残す</b>のはカカオトークチャンネルの友だちに無料で差し上げます。<s class="mfs">990ウォン</s>',
  lk1:'PDFレポート — 表紙・目次を備えた正式な組版',
  lk2:'自分の画面サイズに合わせたスマホ壁紙',
  lk3:'30日の実践プラン', lk4:'セルフチェック ワークシート',
  repLenT:'レポートの分量', repPage:'枚', rpSol:'ソリューション',
  tier1:'簡易 · 画面の半分', tier2:'標準 · 画面1つ分', tier3:'詳細 · 画面2つ分',
- tier9:'プレミアム · 990ウォン', tierP:'プレミアム · 990ウォン — PDF + 壁紙セット',
+ tier9:'プレミアム · メンバー無料', tierP:'プレミアム · チャンネルの友だち無料 — PDF + 壁紙セット',
  kb1:'起', kb2:'承', kb3:'転', kb4:'結',
  premT:'プレミアムが開きました',
  premD:'下から受け取っておけば、いつでも見返せます。30日の実践プランとセルフチェック ワークシートも下に続きます。',
@@ -2590,14 +2604,14 @@ Object.assign(L.zh, {
  askD:'你留下的问题会转到 KakaoTalk 频道。常见的问题我们会补充到上面的 Q&A 中。',
  askPH:'例) 不清楚确切的出生时辰怎么办?',
  askSend:'复制问题并打开频道',
- lockT:'免费到此为止', lockBtn:'990韩元全部获取',
- lockD:'阅读免费，<b class="hl">带走</b>属于付费。990韩元',
+ lockT:'免费到此为止', lockBtn:'频道好友免费获取全部',
+ lockD:'阅读人人免费，<b class="hl">带走</b>对 KakaoTalk 频道好友免费。<s class="mfs">990韩元</s>',
  lk1:'PDF 报告 — 含封面与目录的正式排版',
  lk2:'按你的屏幕尺寸定制的手机壁纸',
  lk3:'30天实践计划', lk4:'自我检视工作表',
  repLenT:'报告篇幅', repPage:'页', rpSol:'方案',
  tier1:'简洁 · 半个屏幕', tier2:'适中 · 一个屏幕', tier3:'详细 · 两个屏幕',
- tier9:'高级版 · 990韩元', tierP:'高级版 · 990韩元 — PDF + 壁纸套装',
+ tier9:'高级版 · 会员免费', tierP:'高级版 · 频道好友免费 — PDF + 壁纸套装',
  kb1:'起', kb2:'承', kb3:'转', kb4:'结',
  premT:'高级版已开启',
  premD:'在下面领取后，随时都能再看。30天实践计划和自我检视工作表也在下面。',
@@ -2684,14 +2698,14 @@ Object.assign(L.fr, {
  askD:'Votre question est transmise à notre canal KakaoTalk. Les questions fréquentes sont ajoutées à la FAQ ci-dessus.',
  askPH:"Ex. : que faire si je ne connais pas mon heure de naissance exacte ?",
  askSend:'Copier la question et ouvrir le canal',
- lockT:"La partie gratuite s'arrête ici", lockBtn:'Tout recevoir pour 990 KRW',
- lockD:"Lire est gratuit ; <b class=\"hl\">emporter</b> relève du premium. 990 KRW",
+ lockT:"La partie gratuite s'arrête ici", lockBtn:'Tout recevoir gratuitement — amis de la chaîne',
+ lockD:"Lire est gratuit pour tous ; <b class=\"hl\">emporter</b> est offert aux amis de la chaîne KakaoTalk. <s class=\"mfs\">990 KRW</s>",
  lk1:'Rapport PDF — mise en page complète, couverture et sommaire',
  lk2:"Fond d'écran adapté à la taille de votre écran",
  lk3:'Plan de 30 jours', lk4:'Fiche d\u0027auto-évaluation',
  repLenT:'Longueur du rapport', repPage:'page(s)', rpSol:'solutions',
  tier1:"Bref · un demi-écran", tier2:'Standard · un écran', tier3:'Détaillé · deux écrans',
- tier9:'Premium · 990 KRW', tierP:"Premium · 990 KRW — PDF + fond d'écran",
+ tier9:'Premium · gratuit pour les membres', tierP:"Premium · offert aux amis de la chaîne — PDF + fond d'écran",
  kb1:'I', kb2:'II', kb3:'III', kb4:'IV',
  premT:'Le premium est ouvert',
  premD:"Récupérez-le ci-dessous : vous pourrez le revoir quand vous voudrez. Le plan de 30 jours et la fiche d'auto-évaluation suivent plus bas.",
@@ -2741,12 +2755,18 @@ Object.assign(L.fr, {
 Object.assign(L.ko, {
  xsT:'📌 이 결과, 더 깊게 볼까요?',
  brB:'내 사주 원국으로 보면 어떨까요?', brD:'전문가 리포트 20장 샘플 미리보기 · 무료',
- xsRep:'AI 오행 해설 · 990원', xsRepD:'내 고민 반영 맞춤 해석 · 당일 카톡 발송',
+ xsRep:'AI 오행 해설 · <s class="mfs">990원</s> 멤버 무료', xsRepD:'PDF 리포트 · 폰 배경화면 · 30일 플랜 — 카톡 채널 친구는 바로 받기',
  xsCon:'개인 종합 리포트 10~20장 · 9,900원', xsConD:'전문가 직접 감수 · 입문 리포트 · 상담 포함은 5만원부터',
- payRepT:'AI 오행 해설', payRepP:'990원',
+ payRepT:'AI 오행 해설', payRepP:'<s class="mfs">990원</s> 카톡 채널 친구 무료',
  payRep1:'아래 노란 버튼으로 <b>990원 결제</b> (금액 자동 입력)',
- payRep2:'송금 완료 화면 캡처 + <b>내 결과 카드</b>를 카톡으로 전송',
- payRep3:'<b>당일</b> 카톡으로 리포트를 받아보세요',
+ payRep2:'송금을 마치고 돌아와 <b>「입금 완료」</b>를 누릅니다',
+ payRep3:'<b>PDF·배경화면·30일 플랜</b>이 그 자리에서 열립니다',
+ /* 멤버 무료(2026-12-31~) — 카톡 채널 친구에게 프리미엄 세트를 무료로 연다 */
+ pmD:'카카오톡 채널을 추가하면 <b>PDF 리포트·폰 배경화면·30일 플랜·워크시트</b>를 무료로 바로 드립니다. 월·목 아침에는 읽을거리도 보내 드려요.',
+ pmDm:'✓ 채널 멤버로 확인했습니다. <b>PDF 리포트·폰 배경화면·30일 플랜·워크시트</b>를 무료로 바로 드립니다.',
+ pmBtn:'카톡 채널 추가하고 무료로 받기', pmGo:'멤버 무료로 받기', pmDone:'채널 추가했어요 · 무료로 받기',
+ pmHint:'채널 추가를 마치고 이 화면으로 돌아오면 자동으로 열립니다', pmAlt:'채널 추가 없이 990원으로 받기',
+ pmNext:'열렸습니다 · 리포트를 만들면 PDF가 나옵니다',
  payConT:'개인 종합 리포트 10~20장', payConP:'9,900원 · 입문 리포트',
  payCon1:'아래 버튼으로 <b>신청서</b>를 먼저 작성하세요 (이름·생년월일시·고민)',
  payCon2:'신청 완료 화면의 안내대로 <b>9,900원</b>을 송금하고, 접수번호를 카톡으로 보내 주세요',
@@ -2779,12 +2799,17 @@ Object.assign(L.ko, {
 Object.assign(L.en, {
  xsT:'📌 Want to go deeper?',
  brB:'What would your full birth chart say?', brD:'Preview a 20-page expert report · free · no sign-up',
- xsRep:'AI element reading · 990 KRW', xsRepD:'Tailored to your question · sent same day by KakaoTalk',
+ xsRep:'AI element reading · <s class="mfs">990 KRW</s> free for members', xsRepD:'PDF report · phone wallpaper · 30-day plan — instant for KakaoTalk channel friends',
  xsCon:'Full report, 10–20 pages · 9,900 KRW', xsConD:'Reviewed by the expert · starter report · with consultation from 50,000 KRW',
- payRepT:'AI element reading', payRepP:'990 KRW',
+ payRepT:'AI element reading', payRepP:'<s class="mfs">990 KRW</s> Free for KakaoTalk channel friends',
  payRep1:'Tap the yellow button below to <b>pay 990 KRW</b> (amount filled in automatically)',
- payRep2:'Send a screenshot of the completed transfer plus <b>your result card</b> by KakaoTalk',
- payRep3:'Your report arrives by KakaoTalk <b>the same day</b>',
+ payRep2:'After sending, come back and tap <b>the blue button</b> below',
+ payRep3:'Your <b>PDF, wallpaper and 30-day plan</b> open right away',
+ pmD:'Add our KakaoTalk channel and get the <b>PDF report, phone wallpaper, 30-day plan and worksheet</b> free, right away. We also send readings on Monday and Thursday mornings.',
+ pmDm:'✓ You are a channel member. The <b>PDF report, phone wallpaper, 30-day plan and worksheet</b> are yours free.',
+ pmBtn:'Add the KakaoTalk channel · get it free', pmGo:'Get it free (member)', pmDone:'I’ve added the channel · get it free',
+ pmHint:'Come back to this screen after adding the channel — it opens automatically', pmAlt:'Get it for 990 KRW without adding the channel',
+ pmNext:'Unlocked · pick your birth date and topic to get the PDF',
  payConT:'Full report, 10–20 pages', payConP:'9,900 KRW · starter report',
  payCon1:'First fill in the <b>request form</b> via the button below (name, birth data, your question)',
  payCon2:'Follow the instructions on the confirmation screen to send <b>9,900 KRW</b>, then send your reference no. by KakaoTalk',
@@ -2816,12 +2841,17 @@ Object.assign(L.en, {
 
 Object.assign(L.ja, {
  xsT:'📌 この結果、もっと深く見てみますか?',
- xsRep:'AI 五行解説 · 990ウォン', xsRepD:'悩みを反映した個別解釈 · 当日カカオトークで送付',
+ xsRep:'AI 五行解説 · <s class="mfs">990ウォン</s> メンバー無料', xsRepD:'PDFレポート · スマホ壁紙 · 30日プラン — チャンネルの友だちはすぐ受け取れます',
  xsCon:'個人総合レポート10〜20枚 · 9,900ウォン', xsConD:'専門家が直接監修 · 入門レポート · 相談付きは5万ウォンから',
- payRepT:'AI 五行解説', payRepP:'990ウォン',
+ payRepT:'AI 五行解説', payRepP:'<s class="mfs">990ウォン</s> カカオトークチャンネルの友だちは無料',
  payRep1:'下の黄色いボタンから<b>990ウォンを決済</b>(金額は自動入力)',
- payRep2:'送金完了画面のスクリーンショットと<b>結果カード</b>をカカオトークで送信',
- payRep3:'<b>当日</b>カカオトークでレポートをお受け取りください',
+ payRep2:'送金後、この画面に戻って<b>下の青いボタン</b>を押してください',
+ payRep3:'<b>PDF・壁紙・30日プラン</b>がその場で開きます',
+ pmD:'カカオトークチャンネルを追加すると、<b>PDFレポート・スマホ壁紙・30日プラン・ワークシート</b>を無料ですぐお渡しします。月・木の朝には読みものもお届けします。',
+ pmDm:'✓ チャンネルメンバーと確認しました。<b>PDFレポート・スマホ壁紙・30日プラン・ワークシート</b>を無料ですぐお渡しします。',
+ pmBtn:'チャンネルを追加して無料で受け取る', pmGo:'メンバー無料で受け取る', pmDone:'チャンネルを追加しました · 無料で受け取る',
+ pmHint:'チャンネル追加後、この画面に戻ると自動で開きます', pmAlt:'チャンネルを追加せず990ウォンで受け取る',
+ pmNext:'解放しました · 生年月日とテーマを選ぶとPDFまで出ます',
  payConT:'個人総合レポート10〜20枚', payConP:'9,900ウォン · 入門レポート',
  payCon1:'まず下のボタンから<b>申込フォーム</b>を入力（お名前・生年月日時・ご相談内容）',
  payCon2:'完了画面の案内に沿って<b>9,900ウォン</b>を送金し、受付番号をカカオトークで送信',
@@ -2853,12 +2883,17 @@ Object.assign(L.ja, {
 
 Object.assign(L.zh, {
  xsT:'📌 想把这个结果看得更深一些吗?',
- xsRep:'AI 五行解读 · 990韩元', xsRepD:'结合你的困惑定制解读 · 当天用 KakaoTalk 发送',
+ xsRep:'AI 五行解读 · <s class="mfs">990韩元</s> 会员免费', xsRepD:'PDF 报告 · 手机壁纸 · 30 天计划 — 频道好友立即获取',
  xsCon:'个人综合报告10~20页 · 9,900韩元', xsConD:'专家亲自审核 · 入门报告 · 含咨询5万韩元起',
- payRepT:'AI 五行解读', payRepP:'990韩元',
+ payRepT:'AI 五行解读', payRepP:'<s class="mfs">990韩元</s> KakaoTalk 频道好友免费',
  payRep1:'点击下方黄色按钮<b>支付990韩元</b>(金额自动填入)',
- payRep2:'把转账完成的截图和<b>你的结果卡</b>用 KakaoTalk 发过来',
- payRep3:'<b>当天</b>就能在 KakaoTalk 收到报告',
+ payRep2:'转账后回到本页面，点击<b>下方蓝色按钮</b>',
+ payRep3:'<b>PDF·壁纸·30 天计划</b>立即打开',
+ pmD:'添加 KakaoTalk 频道，即可免费立即获得<b>PDF 报告、手机壁纸、30 天计划和自检表</b>。每周一、周四早上还会发送读物。',
+ pmDm:'✓ 已确认你是频道会员。<b>PDF 报告、手机壁纸、30 天计划和自检表</b>免费立即送上。',
+ pmBtn:'添加频道，免费获取', pmGo:'会员免费获取', pmDone:'我已添加频道 · 免费获取',
+ pmHint:'添加频道后回到本页面，会自动打开', pmAlt:'不添加频道，支付990韩元获取',
+ pmNext:'已解锁 · 选择出生日期和主题后即可获得PDF',
  payConT:'个人综合报告10~20页', payConP:'9,900韩元 · 入门报告',
  payCon1:'先通过下方按钮填写<b>申请表</b>（姓名·出生年月日时·想问的问题）',
  payCon2:'按完成页面的指引转账<b>9,900韩元</b>，并把受理编号发到 KakaoTalk',
@@ -2890,12 +2925,17 @@ Object.assign(L.zh, {
 
 Object.assign(L.fr, {
  xsT:"📌 Envie d'aller plus loin ?",
- xsRep:'Lecture IA des cinq phases · 990 KRW', xsRepD:"Lecture adaptée à votre question · envoyée le jour même par KakaoTalk",
+ xsRep:'Lecture IA des cinq phases · <s class="mfs">990 KRW</s> offert aux membres', xsRepD:"Rapport PDF · fond d'écran · plan de 30 jours — immédiat pour les amis de la chaîne",
  xsCon:"Rapport complet, 10 à 20 pages · 9 900 KRW", xsConD:"Relu par l'expert · rapport d'entrée · avec consultation dès 50 000 KRW",
- payRepT:'Lecture IA des cinq phases', payRepP:'990 KRW',
+ payRepT:'Lecture IA des cinq phases', payRepP:'<s class="mfs">990 KRW</s> Offert aux amis de la chaîne KakaoTalk',
  payRep1:'Appuyez sur le bouton jaune ci-dessous pour <b>payer 990 KRW</b> (montant pré-rempli)',
- payRep2:"Envoyez par KakaoTalk la capture du transfert et <b>votre carte de résultat</b>",
- payRep3:'Vous recevez le rapport par KakaoTalk <b>le jour même</b>',
+ payRep2:"Après le transfert, revenez ici et appuyez sur <b>le bouton bleu</b> ci-dessous",
+ payRep3:"Le <b>PDF, le fond d'écran et le plan de 30 jours</b> s'ouvrent aussitôt",
+ pmD:"Ajoutez notre chaîne KakaoTalk et recevez gratuitement, tout de suite, le <b>rapport PDF, le fond d'écran, le plan de 30 jours et la fiche d'auto-évaluation</b>. Nous envoyons aussi des lectures le lundi et le jeudi matin.",
+ pmDm:"✓ Vous êtes membre de la chaîne. Le <b>rapport PDF, le fond d'écran, le plan de 30 jours et la fiche d'auto-évaluation</b> vous sont offerts.",
+ pmBtn:"Ajouter la chaîne et recevoir gratuitement", pmGo:"Recevoir gratuitement (membre)", pmDone:"J'ai ajouté la chaîne · recevoir gratuitement",
+ pmHint:"Revenez sur cet écran après l'ajout : tout s'ouvre automatiquement", pmAlt:"Recevoir pour 990 KRW sans ajouter la chaîne",
+ pmNext:"Débloqué · choisissez date de naissance et thème pour obtenir le PDF",
  payConT:'Rapport complet, 10 à 20 pages', payConP:"9 900 KRW · rapport d'entrée",
  payCon1:'Sur le bouton jaune ci-dessous, saisissez <b>9 900 KRW</b> puis envoyez',
  payCon2:"Envoyez par KakaoTalk la capture du transfert et <b>votre carte de résultat</b>",
@@ -4734,7 +4774,7 @@ const PAY={
    sk:["payCon1","payCon2","payCon3"]}};
 let PAYK="report";
 function openPay(k){PAYK=k;const o=PAY[k];
-  $("payT").textContent=o.tk?T(o.tk):o.t;$("payP").textContent=o.pk?T(o.pk):o.p;
+  $("payT").textContent=o.tk?T(o.tk):o.t;$("payP").innerHTML=o.pk?T(o.pk):o.p;   /* 값 줄: 「990원(사선) 카톡 채널 친구 무료」처럼 사선 표기가 들어간다 */
   $("payS").innerHTML=(o.sk?o.sk.map(k=>T(k)):o.s).map(x=>"<li>"+x+"</li>").join("");
   /* 상담(9,900원 리포트)은 앱 안에서 송금까지 끝낼 수 없다 — 생년월일시·고민을 받아야 하고
      입금 확인도 사이트 접수번호로 한다. 그래서 「입금 완료」 대신 사이트 신청서로 보낸다.
@@ -4747,6 +4787,15 @@ function openPay(k){PAYK=k;const o=PAY[k];
   if(done) done.style.display = isCon ? "none" : "";
   if(law)  law.style.display  = isCon ? "none" : "";
   if(acct) acct.style.display = isCon ? "none" : "";
+  /* 멤버 무료 칸은 AI 오행 해설에만. 그때 990원 결제는 접어 두고, 상담 안내는 예전처럼 바로 보인다 */
+  const mem=$("payMem"), alt=$("payAlt"), altS=$("payAltS");
+  if(mem) mem.style.display = isCon ? "none" : "";
+  if(alt){ alt.open = isCon; alt.classList.toggle("solo", isCon); }
+  if(altS) altS.style.display = isCon ? "none" : "";
+  if(!isCon){ MEM_WAIT=false; renderMemPay(); }
+  /* 이 창은 본문 스크립트보다 뒤에 놓여 있어 첫 applyLang() 이 닿지 못한다 — 열 때마다 글을 채운다
+     (그동안 기본 언어에서는 계좌이체 안내 줄과 사업자 정보 줄이 빈 칸으로 나왔다) */
+  $("paym").querySelectorAll("[data-i]").forEach(el=>{ el.innerHTML=T(el.dataset.i) });
   $("paym").classList.add("on");
   window.AJ&&AJ.track("report_open",{props:{kind:k}});
 }
@@ -4784,9 +4833,57 @@ function payDone(){
   }
   window.AJ&&AJ.track("pay_claim",{props:{kind:PAYK,no:info.no,tier:REP_LEN}});
   if(U()){ U().setPrem(info.no); U().addHistory("premium",{no:info.no},info.no); }
+  afterUnlock();
+}
+/* ── 열고 난 뒤 (결제 「입금 완료」 · 멤버 무료 공용) ──
+   리포트(4단계)가 이미 있으면 그 자리에 PDF·배경화면 칸을 펼친다.
+   1·2단계 결과 화면에서 열었다면 아직 리포트가 없다 — 리포트 만드는 길(생년월일 → 고민 주제)로 데려간다.
+   (예전에는 주제를 고르기 전에 buildReport() 가 불려 오류가 나고, 화면에는 아무 변화가 없었다) */
+function afterUnlock(){
   closePay();
-  buildReport();
-  setTimeout(()=>{const e=$("premBox"); if(e)e.scrollIntoView({behavior:"smooth",block:"center"})},240);
+  const ready = pick3.cat!=null && pick3.blk!=null && pick3.goal!=null;
+  try{
+    if(!ready){ toast(T("pmNext")); goReport(); return }
+    if(CUR==="r4") buildReport(); else finish4();
+    setTimeout(()=>{const e=$("premBox"); if(e)e.scrollIntoView({behavior:"smooth",block:"center"})},240);
+  }catch(e){ try{ toast(T("pmNext")); goReport(); }catch(_){} }
+}
+/* ── 멤버 무료 (2026-12-31~) ──
+   AI 오행 해설(PDF·배경화면·30일 플랜·워크시트)은 카톡 채널 친구에게 무료로 연다. 990원 결제 길은 접어 둔 칸에 그대로 있다.
+   멤버인지는 /member.js(window.AJMember)가 알려 준다 — 채널 추가 화면을 다녀오면 멤버다(사이트 전체가 같은 규칙).
+   이 프리미엄 세트는 폰 안에서 만들어져 AI 호출 비용이 들지 않는다. 그래서 횟수 한도를 두지 않는다.
+   결제 신고(pay_claim)와 섞이지 않게 member_free 로 따로 남긴다 — 입금 대조 목록(pay_claims)에 올라가지 않는다. */
+let MEM_WAIT=false;                       // 채널 추가 화면을 열어 두고 돌아오기를 기다리는 중
+function isMem(){ return !!(window.AJMember&&AJMember.is()) }
+function renderMemPay(){
+  const b=$("pmBtn"), d=$("pmD"), dn=$("pmDone"), h=$("pmHint"); if(!b)return;
+  const m=isMem(), w=!m&&MEM_WAIT;
+  b.textContent=T(m?"pmGo":"pmBtn");
+  if(d) d.innerHTML=T(m?"pmDm":"pmD");
+  if(dn){ dn.textContent=T("pmDone"); dn.style.display=w?"":"none" }
+  if(h){ h.textContent=T("pmHint"); h.style.display=w?"":"none" }
+}
+function memberUnlock(){
+  let info=premInfo();
+  if(!info.ok){
+    info={ok:true,no:premNo(),at:new Date().toISOString(),via:"member"};
+    store.set("ohaeng_prem",info);
+  }
+  window.AJ&&AJ.track("member_free",{props:{kind:"report",no:info.no,tier:REP_LEN}});
+  if(U()){ U().setPrem(info.no); U().addHistory("premium",{no:info.no},info.no); }
+  MEM_WAIT=false;
+  afterUnlock();
+}
+function memberPay(){
+  if(isMem()) return memberUnlock();       // 이미 멤버 — 바로 연다
+  MEM_WAIT=true;
+  if(window.AJMember) AJMember.begin("oh_report");
+  else window.open(CONFIG.kakaoAddUrl,"_blank","noopener");
+  renderMemPay();                          // 「채널 추가했어요 · 무료로 받기」 단추를 보여 준다
+}
+function memberDone(){
+  if(window.AJMember) AJMember.confirm("oh_report");
+  memberUnlock();
 }
 /* ── 9월 정식 오픈 배너 (9/30까지 자동 표시) ── */
 (function(){const e=$("evb");if(!e)return;
@@ -8057,6 +8154,7 @@ document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{
   if(g==="chadd"){
     /* 「채널 추가」 — 카톡이 추가 여부를 묻는 화면을 연다. 우리 쪽에 남는 개인정보는 없다 */
     window.AJ&&AJ.track("channel_add_click",{props:{from:b.dataset.from||""}});
+    window.AJMember&&AJMember.wait(b.dataset.from||"oh");   // 채널 화면을 다녀오면 멤버(public/member.js)
     window.open(CONFIG.kakaoAddUrl,"_blank","noopener");
     return;
   }
@@ -8118,6 +8216,17 @@ setTimeout(demo,60);
 <div id="paym" class="paym" onclick="if(event.target===this)closePay()">
  <div class="pay-in">
   <div class="pay-t" id="payT"></div><div class="pay-p" id="payP"></div>
+  <!-- 멤버 무료(2026-12-31~): AI 오행 해설(PDF·배경화면·30일 플랜·워크시트)은 카톡 채널 친구에게 무료.
+       상담(9,900원) 안내에서는 이 칸이 나오지 않는다(openPay 가 숨긴다) -->
+  <div class="pay-mem" id="payMem">
+    <p class="pm-d" id="pmD"></p>
+    <button class="pm-a" id="pmBtn" onclick="memberPay()"></button>
+    <button class="pay-done on" id="pmDone" onclick="memberDone()" style="display:none"></button>
+    <p class="pay-hint" id="pmHint" style="display:none"></p>
+  </div>
+  <!-- 990원 결제 — 멤버 무료가 보일 때는 접혀 있다가 누르면 펼쳐진다. 상담 안내에서는 처음부터 펼쳐져 있다 -->
+  <details class="pay-alt" id="payAlt">
+  <summary id="payAltS" data-i="pmAlt"></summary>
   <ol class="pay-s" id="payS"></ol>
   <button class="pay-a" onclick="goPay()">카카오페이로 결제하기</button>
   <p class="pay-acct" data-i="payAcct"></p>
@@ -8127,12 +8236,28 @@ setTimeout(demo,60);
   <p class="pay-law">「입금 완료」를 누르면 PDF·배경화면이 <b>즉시 제공</b>되며, 제공이 개시된 이후에는
     전자상거래법 제17조 제2항 제5호에 따라 <b>청약철회가 제한</b>됩니다.
     제공 전에는 언제든 전액 환불됩니다. <a href="/legal/#t3" target="_blank">환불규정 보기</a></p>
+  </details>
   <button class="pay-b" onclick="closePay();openKakao()">카톡으로 문의하기</button>
   <button class="pay-x" onclick="closePay()">닫기</button>
  </div>
 </div>
 <button id="gback" onclick="goBack()" aria-label="뒤로">←</button>
 <script src="./track.js"></script>
+<!-- 멤버(카톡 채널 친구) 인식 — 사이트 전체가 같이 쓰는 파일 (2026-12-31) -->
+<script src="/member.js"></script>
+<script>
+(function(){
+  /* 「990원」 사선 표기는 설 연휴(2027-02-09)까지 — 지나면 사선 없이 「멤버 무료」만 보인다 (lib/newyear/member-offer.ts 의 STRIKE_UNTIL 과 같은 날) */
+  try{ if(new Date(Date.now()+9*3600e3).toISOString().slice(0,10)>"2027-02-09") document.documentElement.classList.add("nostrike"); }catch(e){}
+  if(!window.AJMember) return;
+  /* 기록 함수 연결 — member_join 이 오행 앱의 다른 기록과 같은 표에 쌓인다 */
+  AJMember.setTracker(function(n,p){ window.AJ&&AJ.track(n,{props:p||{}}); });
+  /* 채널 추가 화면에서 돌아와 멤버가 된 순간: 무료 받기를 기다리던 중이면 마저 열고, 아니면 단추 글만 바꾼다 */
+  AJMember.on(function(){
+    try{ if(typeof MEM_WAIT!=="undefined"&&MEM_WAIT&&!isPrem()) memberUnlock(); else if(typeof renderMemPay==="function") renderMemPay(); }catch(e){}
+  });
+})();
+</script>
 
 <div class="navfab" id="navfab">
   <button type="button" onclick="try{history.back()}catch(e){}" aria-label="뒤로 가기">

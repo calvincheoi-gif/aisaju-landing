@@ -9,7 +9,7 @@ import { daysLeft, kstDay, SEASON, seasonVisible } from "@/lib/newyear/season";
  *
  *  · 홈에 들어오면 바로 뜨고, 처음 나타날 때 금빛 테두리가 네 번 깜빡여 눈길을 끈다.
  *  · ✕ 는 이번만 닫는다(다음 방문에 다시 뜸). 「오늘 하루 다시 열지 않기」는 오늘(한국 날짜) 동안 뜨지 않는다.
- *  · 세 선택지(주역 무료 · 토정 1장 · 사주 1장)로 바로 들어간다. 클릭은 utm=popup 으로 표시해 홈 지표와 따로 센다.
+ *  · 세 선택지(주역 무료 · 토정 1장 · 사주 1장 — 한 장 2종은 2026-12-31부터 멤버 무료)로 바로 들어간다. 클릭은 utm=popup 으로 표시해 홈 지표와 따로 센다.
  *  · 사전 오픈(11/24~)부터 뜬다 — 팝업의 세 가지(한 장 상품)는 이때부터 바로 받을 수 있다. 상세본은 12/1 오픈.
  *  · 홈 화면 구조는 건드리지 않는다 — 이 부품 하나를 app/page.tsx 에 얹었다 뗐다 한다.
  */
@@ -19,8 +19,9 @@ const THEME_DEFAULT: "navy" | "red" | "green" = "navy";
 
 const OPTIONS = [
   { key: "iching-card", icon: "易", name: "주역 카드", price: "무료", hot: true },
-  { key: "tojeong-card", icon: "亭", name: "토정비결 1매", price: "990원", hot: false },
-  { key: "saju-card", icon: "命", name: "사주명리 1매", price: "990원", hot: false },
+  /* 2026-12-31~ 한 장 2종은 멤버(카톡 채널 친구) 무료 — 정책·한도는 lib/newyear/member-offer.ts */
+  { key: "tojeong-card", icon: "亭", name: "토정비결 1매", price: "멤버 무료", hot: false },
+  { key: "saju-card", icon: "命", name: "사주명리 1매", price: "멤버 무료", hot: false },
 ] as const;
 
 export default function NySeasonPopup() {

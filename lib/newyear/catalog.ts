@@ -5,6 +5,7 @@
  * 결제·전달 방식(pay)만 운영 결정에 따라 바뀔 수 있어 한곳에 모아 두었다:
  *   free    결제 없음 — 신청 즉시 생성
  *   claim   송금 후 「입금 완료」 → 관리자가 입금 확인하면 그때 바로 생성(2026-11-26~, NY_AUTO_ON_CLAIM=1이면 옛 방식: 누르면 바로 생성)
+ *           memberFree 가 붙은 상품은 멤버(카톡 채널 친구)에게 무료로 바로 만든다(2026-12-31~). 990원 송금 길도 그대로 남아 있다.
  *   confirm 소장님이 입금을 확인한 뒤 초안 → 감수 → 승인 후 전달
  */
 import type { TemplateKey } from "./render/spec";
@@ -26,6 +27,8 @@ export interface Product {
   pay: PayMode;
   /** 소장님 감수 후 전달하는 상품인가 */
   review: boolean;
+  /** 멤버(카톡 채널 친구)에게 무료로 여는 상품인가 — AI가 바로 써 주는 한 장만. 한도·표기는 member-offer.ts (2026-12-31) */
+  memberFree?: boolean;
   needs: Need[];
   points: string[];
   /** 결과 화면에서 이어서 안내할 상품 */
@@ -44,14 +47,14 @@ export const PRODUCTS: Product[] = [
   },
   {
     key: "tojeong-card", no: "②", family: "tojeong", name: "토정비결 한 장 요약", tagline: "새해 신수를 한눈에",
-    price: 990, format: "스마트폰 세로 한 장 · PNG·PDF", pages: 1, kind: "card", pay: "claim", review: false,
+    price: 990, format: "스마트폰 세로 한 장 · PNG·PDF", pages: 1, kind: "card", pay: "claim", review: false, memberFree: true,
     needs: ["birth"],
     points: ["2027 총운 한 문장", "음력 12개월 키워드와 실천", "올해의 한 문장"],
     next: "tojeong-detail",
   },
   {
     key: "saju-card", no: "③", family: "saju", name: "사주명리 한 장 요약", tagline: "나의 기질로 읽는 한 해",
-    price: 990, format: "스마트폰 세로 한 장 · PNG·PDF", pages: 1, kind: "card", pay: "claim", review: false,
+    price: 990, format: "스마트폰 세로 한 장 · PNG·PDF", pages: 1, kind: "card", pay: "claim", review: false, memberFree: true,
     needs: ["birth", "time", "gender"],
     points: ["일간과 태어난 계절", "절기 12개월 키워드와 실천", "올해의 한 문장"],
     next: "saju-premium",

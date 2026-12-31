@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import LanguageProvider from "@/components/LanguageProvider";
 import FloatNav from "@/components/FloatNav";
+import MemberInit from "@/components/member/MemberInit";
 import { OG_BRAND } from "@/lib/og";
 
 export const metadata: Metadata = {
@@ -121,6 +122,9 @@ export default function RootLayout({
         <LanguageProvider>{children}</LanguageProvider>
         {/* 뒤로·목록·오행·홈 떠 있는 버튼 — 홈·관리자 화면에서는 스스로 숨는다 */}
         <FloatNav />
+        {/* 멤버(카톡 채널 친구) 인식 — 판단·기억은 /member.js, 기록 연결은 MemberInit (2026-12-31) */}
+        <MemberInit />
+        <script src="/member.js" defer></script>
         <script src="/card-sheets.js" defer></script>
         <script src="/visitor.js" defer></script>
         <script src="/pwa.js" defer></script>
