@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { track } from "@/lib/worries/links";
 import { daysLeft, kstDay, SEASON, seasonVisible } from "@/lib/newyear/season";
+import { openEventOn } from "@/lib/event/open";
+import { MEMBER_FREE_PER_DEVICE } from "@/lib/newyear/member-offer";
 
 /**
  * 홈 팝업 — 「새해맞이 새해운 EVENT」 (2026-11-24 소장님 확정: 네이비 빛결 배경 · 금빛 주역 카드 + 흰 카드 2장, 오행 카드 줄 위).
@@ -12,6 +14,8 @@ import { daysLeft, kstDay, SEASON, seasonVisible } from "@/lib/newyear/season";
  *  · 세 선택지(주역 무료 · 토정 1장 · 사주 1장 — 한 장 2종은 2026-12-31부터 멤버 무료)로 바로 들어간다. 클릭은 utm=popup 으로 표시해 홈 지표와 따로 센다.
  *  · 사전 오픈(11/24~)부터 뜬다 — 팝업의 세 가지(한 장 상품)는 이때부터 바로 받을 수 있다. 상세본은 12/1 오픈.
  *  · 홈 화면 구조는 건드리지 않는다 — 이 부품 하나를 app/page.tsx 에 얹었다 뗐다 한다.
+ *  · 새 단장 이벤트(2026-12-31~ · lib/event/open.ts) 동안은 머리말이 「붉은 양의 해 새 단장」으로 바뀌고,
+ *    선택지 아래에 「카톡 채널 친구는 한 장 요약 무료 · 가족·친구 5장까지」 한 줄이 붙는다. 바탕·깜빡임은 그대로.
  */
 const HIDE_KEY = "ny_pop_hide_day";
 /** 팝업 바탕색 — "navy" | "red" | "green". 미리보기는 주소 끝 ?nypop=1&nytheme=red */
@@ -28,6 +32,7 @@ export default function NySeasonPopup() {
   const [open, setOpen] = useState(false);
   const [left, setLeft] = useState(0);
   const [theme, setTheme] = useState<string>(THEME_DEFAULT);
+  const [openEv, setOpenEv] = useState(false);
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -35,7 +40,7 @@ export default function NySeasonPopup() {
     const th = q.get("nytheme"); if (th === "red" || th === "green" || th === "navy") setTheme(th);
     if (!preview && !seasonVisible()) return;
     try { if (!preview && localStorage.getItem(HIDE_KEY) === kstDay()) return; } catch { /* 저장소 막힘 — 그냥 띄운다 */ }
-    setLeft(daysLeft());
+    setLeft(daysLeft()); setOpenEv(openEventOn());
     const t = window.setTimeout(() => { setOpen(true); track("ny_pop_view", { season: SEASON.key }); }, 350);
     return () => clearTimeout(t);
   }, []);
@@ -56,7 +61,7 @@ export default function NySeasonPopup() {
         {/* 붉은 양·별: 팝업 윗선과 세 선택 상자 윗선의 가운데 높이(2026-11-25 소장님 지시) */}
         <span className="mark" aria-hidden><span className="spk">✦<small>✦</small></span><img className="sheep" src="/newyear/2027/sheep-mini.png" alt="" width={40} height={40} /></span>
         <div className="top">
-          <span className="pill"><i />새해맞이 새해운 EVENT<span className="pd">{SEASON.endShort}{left > 0 && left <= 30 ? ` · D-${left}` : ""}</span></span>
+          <span className="pill"><i />{openEv ? "붉은 양의 해 새 단장" : "새해맞이 새해운 EVENT"}<span className="pd">{SEASON.endShort}{left > 0 && left <= 30 ? ` · D-${left}` : ""}</span></span>
 
           <button type="button" className="x" aria-label="닫기" onClick={() => close("x")}>✕</button>
         </div>
@@ -68,6 +73,7 @@ export default function NySeasonPopup() {
             </a>
           ))}
         </div>
+        {openEv && <p className="mem">카톡 채널 친구는 한 장 요약 <b>무료</b> · 가족·친구 {MEMBER_FREE_PER_DEVICE}장까지</p>}
         <div className="foot">
           <button type="button" className="chk" onClick={() => close("today")}><span className="bx" aria-hidden />오늘 하루 다시 열지 않기</button>
           <a href="/2027?utm=popup" onClick={() => track("ny_pop_click", { item: "all", season: SEASON.key })}>상세본·전체 보기 ›</a>
@@ -114,6 +120,8 @@ const CSS = `
 #nyc .op em{font-style:normal;font-size:10.5px;font-weight:900;padding:0 8px;line-height:17px;border-radius:99px;background:#E1E7F2;color:#16234D}
 #nyc .op.hot{background:linear-gradient(180deg,#FFF0B8,#F6D274 60%,#EFC352);box-shadow:0 6px 16px rgba(242,201,76,.32)}
 #nyc .op.hot em{background:#16234D;color:#FFE58A}
+#nyc .mem{position:relative;margin:7px 0 0;text-align:center;font-size:11.5px;font-weight:700;color:#E8EEFB;letter-spacing:-.03em;white-space:nowrap}
+#nyc .mem b{color:#FFE58A;font-weight:900}
 #nyc .foot{position:relative;display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:10.5px;font-weight:700}
 #nyc .foot .chk{display:inline-flex;align-items:center;gap:5px;border:0;background:none;padding:2px 0;color:#DCE4F5;font:inherit;cursor:pointer}
 #nyc .foot .bx{width:11px;height:11px;border:1.3px solid #DCE4F5;border-radius:2px}

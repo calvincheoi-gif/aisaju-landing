@@ -3,6 +3,12 @@ import type { Metadata } from "next";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { OG_IMAGES } from "@/lib/og";
+import { openEventOn } from "@/lib/event/open";
+import { MEMBER_FREE_PER_DEVICE } from "@/lib/newyear/member-offer";
+import { siteConfig } from "@/lib/site-config";
+
+/* 새 단장 안내 칸(#open)은 이벤트 기간에만 보인다 — 하루에 한 번은 다시 그려 기간이 끝나면 내려가게 한다 */
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "이용 안내 — 처음이신가요 | AI사주 Lab",
@@ -133,6 +139,26 @@ export default function GuidePage() {
             가입도, 결제도 필요 없습니다.
           </p>
         </div>
+
+        {/* 2027 새 단장 안내 (2026-12-31~ · lib/event/open.ts) — 홈 맨 위 띠가 이리로 온다. 지금 실제로 되는 것만 적는다 */}
+        {openEventOn() && (
+          <section id="open" className="mb-8 scroll-mt-24 rounded-lg border-2 border-[#E9C46A] bg-[#FFFBEA] p-5">
+            <span className="inline-block rounded-pill bg-[#8A171C] px-2.5 py-0.5 text-[11.5px] font-bold text-[#FFE28A]">2027 붉은 양의 해 · 새 단장</span>
+            <h2 className="mt-2.5 break-keep text-[19px] font-bold tracking-[-0.02em] text-ink-900">AI사주랩이 이렇게 바뀌었습니다</h2>
+            <p className="mt-2 break-keep text-[14px] leading-relaxed text-body">
+              파는 곳에서, 묻고 나누는 곳으로 바꿨습니다. AI로 보는 것은 무료로 열고, 사람의 손이 필요한 일만 따로 둡니다.
+            </p>
+            <ul className="mt-3 space-y-2 text-[14px] leading-relaxed text-ink-900">
+              <li className="break-keep"><b>누구나 무료</b> — 오늘의 기운 · 주역 새해 카드 · 오행 진단 · 읽을거리 · 무료 1문 1답(하루 3명)</li>
+              <li className="break-keep"><b>카톡 채널 친구 무료</b> — 토정비결·사주명리 {"한\u00A0장"} 요약(가족·친구 {MEMBER_FREE_PER_DEVICE}장까지) · AI 오행 해설(PDF·배경화면)</li>
+              <li className="break-keep"><b>소장 감수 리포트 · 상담</b> — 최형철 소장이 직접 봅니다. 감수 리포트는 「먼저 받고, 복채는 마음 가는 만큼」으로 곧 바꿉니다.</li>
+            </ul>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <a href={siteConfig.channels.kakaoChannelAdd} target="_blank" rel="noopener" data-from="guide_open" className="rounded-pill bg-[#FEE500] px-4 py-2.5 text-[13.5px] font-extrabold text-[#191919]">카톡 채널 추가</a>
+              <a href="/2027?utm=guide_open" className="rounded-pill bg-[#12224A] px-4 py-2.5 text-[13.5px] font-extrabold text-white">2027 새해운 받기</a>
+            </div>
+          </section>
+        )}
 
         {/* 무료 3단계 */}
         <div className="space-y-3">

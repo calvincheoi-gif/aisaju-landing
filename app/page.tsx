@@ -1,5 +1,6 @@
 import HomeV6 from "@/components/HomeV6";
 import NySeasonPopup from "@/components/newyear/NySeasonPopup";
+import { openEventOn } from "@/lib/event/open";
 import { getFeaturedLearnCard, getOhaengLearnLinks, learnImageUrl } from "@/lib/learn-posts";
 import { getPublishedReviews } from "@/lib/reviews";
 import { getTodayWords } from "@/lib/daily-words/server";
@@ -62,7 +63,8 @@ export default async function Home() {
 
   return (
     <>
-      <HomeV6 learn={learn} reviews={reviews} ohaengLinks={ohaengLinks} words={words} topics={topics} talk={talk} />
+      {/* 새 단장 이벤트 띠(2026-12-31~) — 기간 판단은 여기서 한 번만 한다(lib/event/open.ts) */}
+      <HomeV6 learn={learn} reviews={reviews} ohaengLinks={ohaengLinks} words={words} topics={topics} talk={talk} openEvent={openEventOn()} />
       {/* 시즌 팝업(2026-12-01 ~ 2027-02-09) — 기간 밖에서는 아무것도 그리지 않는다. 홈 구조는 그대로 */}
       <NySeasonPopup />
     </>
