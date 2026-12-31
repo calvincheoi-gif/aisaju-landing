@@ -12,6 +12,7 @@ import IchingDraw from "./IchingDraw";
 import type { OrderInput } from "@/lib/newyear/types";
 import NyPages from "./NyPages";
 import NyPrice from "./NyPrice";
+import ReviewGate from "@/components/hub/ReviewGate";
 
 /**
  * 2027 새해운 — 신청서. 상품에 필요한 칸(needs)만 보여 준다.
@@ -43,6 +44,8 @@ export default function NyOrderForm({ product: p }: { product: Product }) {
   const personal = need("birth") || need("contact");
   /* 멤버(카톡 채널 친구) 무료 상품인가 · 이 브라우저가 이미 멤버인가 (2026-12-31~) */
   const memberOpen = isMemberFreeProduct(p);
+  /* 후불 상세본(2026-12-31~): 회원의 감수 요청권으로 신청하고, 복채는 받아 본 뒤 자율 */
+  const after = p.pay === "after";
   const member = useMember();
   /* 사전 오픈 기간의 상세본: 내용·양식은 보여 주되 신청은 잠근다(운영 주소에서만 — 미리보기는 시험 가능) */
   const [locked, setLocked] = useState(false);
@@ -72,34 +75,9 @@ export default function NyOrderForm({ product: p }: { product: Product }) {
     router.push(`${NEWYEAR.path}/o/${r.token}`);
   }
 
-  return (
-    <div className="mx-auto w-full max-w-[560px] px-5 pb-16 pt-5">
-      <a href={NEWYEAR.path} className="text-[13px] font-semibold text-[#64748B]">← 2027 새해운 전체 보기</a>
-      <div className="mt-3 rounded-[22px] bg-[#12224A] px-5 py-5 text-white">
-        {/* 한 줄 소개는 폭 전체를 쓰고(가운뎃점에서 줄이 끊기지 않게), 가격은 이름 줄 오른쪽에 둔다 */}
-        <p className="text-[12.5px] font-bold text-[#9DB8F5]">{p.no} {p.tagline}</p>
-        <div className="mt-1 flex items-start justify-between gap-3">
-          <h1 className="min-w-0 break-keep text-[22px] font-black leading-snug tracking-[-0.02em]">{p.name}</h1>
-          <NyPrice p={p} className="mt-0.5 shrink-0 whitespace-nowrap rounded-full bg-[#FFE066] px-3.5 py-1.5 text-[15px] font-black text-[#12224A]" />
-        </div>
-        <ul className="mt-3 space-y-1 text-[13.5px] text-[#DCE7F8]">{p.points.map((t) => <li key={t} className="break-keep">· {t}</li>)}</ul>
-        <p className="mt-3 break-keep text-[12.5px] text-[#9DB8F5]">{p.format} · {p.review ? "초안 작성 후 최형철 소장이 감수해 전달합니다" : p.pay === "free" ? "신청 즉시 화면에서 받습니다" : memberOpen ? `${MEMBER_WHO}는 무료 · 신청 뒤 바로 만들어집니다` : "송금 뒤 「송금\u00A0완료」를 누르면 바로 만들어집니다"}</p>
-      </div>
-
-      <details className="mt-3 rounded-2xl border border-[#DCE7F8] bg-white px-4 py-3">
-        <summary className="cursor-pointer text-[13.5px] font-bold text-[#12224A]">양식 미리보기 {p.pages > 1 ? `(1쪽 / 전체 ${p.pages}쪽)` : ""}</summary>
-        <div className="mx-auto mt-3 max-w-[300px]"><NyPages template={p.key} values={{}} mode="preview" only={[0]} /></div>
-        <p className="mt-2 break-keep text-center text-[12px] text-[#94A3B8]">대괄호 자리에 나의 내용이 들어갑니다.</p>
-      </details>
-
-      {locked && (
-        <div className="mt-3 rounded-2xl border border-[#F1E3A8] bg-[#FFFBEA] px-4 py-4">
-          <p className="break-keep text-[14.5px] font-extrabold text-[#7A5B00]">{startLabel()}에 열립니다</p>
-          <p className="mt-1 break-keep text-[13px] leading-relaxed text-[#6B5200]">지금은 사전 오픈 기간이라 <b>한 장 요약</b>을 먼저 받을 수 있어요. 상세본은 {startLabel(true)}부터 신청받습니다.</p>
-          <a href={`${NEWYEAR.path}/${p.key === "tojeong-detail" ? "tojeong-card" : "saju-card"}?utm=pre_${p.key}`} className="mt-3 block rounded-xl bg-gradient-to-b from-[#FFE58A] to-[#F2C94C] px-4 py-3 text-center text-[14.5px] font-extrabold text-[#12224A]">{p.key === "tojeong-detail" ? `토정비결 한 장 먼저 받기 · ${MEMBER_LABEL}` : `사주명리 한 장 먼저 받기 · ${MEMBER_LABEL}`}</a>
-        </div>
-      )}
-      <form onSubmit={submit} className="mt-5 space-y-5">
+  /* 신청서 — 후불 상세본(감수 요청권)은 문지기 안에서만 열린다 */
+  const formEl = (
+    <form onSubmit={submit} className="mt-5 space-y-5">
         {need("question") && (
           <>
             <div>
@@ -168,9 +146,39 @@ export default function NyOrderForm({ product: p }: { product: Product }) {
 
         {err && <p className="break-keep rounded-xl bg-[#FEF2F2] px-3.5 py-3 text-[13.5px] font-semibold text-[#B91C1C]">{err}</p>}
         <button type="submit" disabled={busy || locked} className="block w-full rounded-full bg-gradient-to-b from-[#6896FF] to-[#3B6CF5] px-5 py-4 text-[16px] font-extrabold text-white shadow-[0_8px_20px_rgba(59,108,245,.28)] disabled:opacity-60">
-          {locked ? `${startLabel(true)} 오픈 — 지금은 미리 보기만` : busy ? "처리 중…" : p.pay === "free" ? "무료로 카드 받기" : memberOpen ? (member ? "멤버 무료로 받기" : `신청하고 무료로 받기 · ${MEMBER_WHO}`) : `신청하고 결제 안내 보기 · ${won(p.price)}`}
+          {locked ? `${startLabel(true)} 오픈 — 지금은 미리 보기만` : busy ? "처리 중…" : p.pay === "free" ? "무료로 카드 받기" : memberOpen ? (member ? "멤버 무료로 받기" : `신청하고 무료로 받기 · ${MEMBER_WHO}`) : after ? "감수 요청하기 · 복채는 받아 본 뒤" : `신청하고 결제 안내 보기 · ${won(p.price)}`}
         </button>
-      </form>
+    </form>
+  );
+
+  return (
+    <div className="mx-auto w-full max-w-[560px] px-5 pb-16 pt-5">
+      <a href={NEWYEAR.path} className="text-[13px] font-semibold text-[#64748B]">← 2027 새해운 전체 보기</a>
+      <div className="mt-3 rounded-[22px] bg-[#12224A] px-5 py-5 text-white">
+        {/* 한 줄 소개는 폭 전체를 쓰고(가운뎃점에서 줄이 끊기지 않게), 가격은 이름 줄 오른쪽에 둔다 */}
+        <p className="text-[12.5px] font-bold text-[#9DB8F5]">{p.no} {p.tagline}</p>
+        <div className="mt-1 flex items-start justify-between gap-3">
+          <h1 className="min-w-0 break-keep text-[22px] font-black leading-snug tracking-[-0.02em]">{p.name}</h1>
+          <NyPrice p={p} className="mt-0.5 shrink-0 whitespace-nowrap rounded-full bg-[#FFE066] px-3.5 py-1.5 text-[15px] font-black text-[#12224A]" />
+        </div>
+        <ul className="mt-3 space-y-1 text-[13.5px] text-[#DCE7F8]">{p.points.map((t) => <li key={t} className="break-keep">· {t}</li>)}</ul>
+        <p className="mt-3 break-keep text-[12.5px] text-[#9DB8F5]">{p.format} · {after ? `최형철 소장이 직접 감수해 전달합니다 · 제안 복채 ${won(p.price)} — 받아 본 뒤 마음 가는 만큼` : p.review ? "초안 작성 후 최형철 소장이 감수해 전달합니다" : p.pay === "free" ? "신청 즉시 화면에서 받습니다" : memberOpen ? `${MEMBER_WHO}는 무료 · 신청 뒤 바로 만들어집니다` : "송금 뒤 「송금\u00A0완료」를 누르면 바로 만들어집니다"}</p>
+      </div>
+
+      <details className="mt-3 rounded-2xl border border-[#DCE7F8] bg-white px-4 py-3">
+        <summary className="cursor-pointer text-[13.5px] font-bold text-[#12224A]">양식 미리보기 {p.pages > 1 ? `(1쪽 / 전체 ${p.pages}쪽)` : ""}</summary>
+        <div className="mx-auto mt-3 max-w-[300px]"><NyPages template={p.key} values={{}} mode="preview" only={[0]} /></div>
+        <p className="mt-2 break-keep text-center text-[12px] text-[#94A3B8]">대괄호 자리에 나의 내용이 들어갑니다.</p>
+      </details>
+
+      {locked && (
+        <div className="mt-3 rounded-2xl border border-[#F1E3A8] bg-[#FFFBEA] px-4 py-4">
+          <p className="break-keep text-[14.5px] font-extrabold text-[#7A5B00]">{startLabel()}에 열립니다</p>
+          <p className="mt-1 break-keep text-[13px] leading-relaxed text-[#6B5200]">지금은 사전 오픈 기간이라 <b>한 장 요약</b>을 먼저 받을 수 있어요. 상세본은 {startLabel(true)}부터 신청받습니다.</p>
+          <a href={`${NEWYEAR.path}/${p.key === "tojeong-detail" ? "tojeong-card" : "saju-card"}?utm=pre_${p.key}`} className="mt-3 block rounded-xl bg-gradient-to-b from-[#FFE58A] to-[#F2C94C] px-4 py-3 text-center text-[14.5px] font-extrabold text-[#12224A]">{p.key === "tojeong-detail" ? `토정비결 한 장 먼저 받기 · ${MEMBER_LABEL}` : `사주명리 한 장 먼저 받기 · ${MEMBER_LABEL}`}</a>
+        </div>
+      )}
+      {after ? <div className="mt-4"><ReviewGate from={`ny_${p.key}`}>{formEl}</ReviewGate></div> : formEl}
     </div>
   );
 }

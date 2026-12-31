@@ -22,6 +22,8 @@
  *   AJMember.setTracker(fn)   기록 함수 연결 — fn(name, props). 연결 전에 생긴 기록은 모아 두었다가 넘긴다
  *
  * 넣는 곳: app/layout.tsx(사이트 전체) · public/ohaeng/index.html(오행 앱). 빌드 도구 없이 한 줄로 붙는다.
+ *
+ * 덧붙임(2단계): 「회원」(이름·연락처 가입)의 방문 도장도 이 파일이 하루 한 번 알린다 — 맨 아래 ④.
  */
 (function (w, d) {
   if (w.AJMember) return;
@@ -122,6 +124,64 @@
   w.addEventListener("focus", settle);
   w.addEventListener("pageshow", settle);
   settle();
+
+  /* ④ 회원(이름·연락처로 가입한 브라우저)의 방문 도장 — 2026-12-31 2단계
+        가입한 브라우저에는 aisaju_hub=1 표시가 있다(권한은 서버만 읽는 쿠키에 있고, 이 표시는 "물어볼지 말지"만 정한다).
+        하루에 한 번 /api/hub 를 불러 오늘 온 것을 알린다 → 서로 다른 날 2번이면 소장 감수 요청권이 열린다(lib/hub/).
+        열어 둔 채 날이 바뀐 화면도 다시 볼 때 한 번 알린다. 요청권이 처음 열린 날에는 화면 위에 한 번 알려 준다.
+        초대 주소(?inv=코드)로 들어온 경우에는 코드를 기억해 두었다가 가입할 때 함께 보낸다. */
+  var HUB = "aisaju_hub", HUB_DAY = "aisaju_hub_day", HUB_OPEN = "aisaju_hub_open";
+  var stamping = false;
+  /** 「요청권이 열렸습니다」 — 한 번만. 요청 화면·내 현황에서는 화면이 이미 알려 주므로 띄우지 않는다 */
+  function hubToast(need) {
+    if (/^\/(me|bokchae|consult|admin)(\/|$)/.test(w.location.pathname) || /^\/2027\/(tojeong-detail|saju-premium)/.test(w.location.pathname)) return;
+    if (!d.body || d.getElementById("aj-hub-toast")) return;
+    var el = d.createElement("div");
+    el.id = "aj-hub-toast";
+    el.setAttribute("role", "status");
+    el.style.cssText = "position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:2147483000;max-width:440px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:12px 12px 12px 16px;border-radius:16px;background:#12224A;color:#fff;box-shadow:0 12px 32px rgba(9,20,48,.35);font-family:Pretendard,system-ui,-apple-system,sans-serif;line-height:1.45;word-break:keep-all";
+    var txt = d.createElement("div"); txt.style.cssText = "flex:1;min-width:0";
+    var b1 = d.createElement("b"); b1.style.cssText = "display:block;font-size:14px;font-weight:800;color:#FFE066"; b1.textContent = "감수 요청권이 열렸습니다";
+    var b2 = d.createElement("span"); b2.style.cssText = "display:block;font-size:12px;font-weight:500;color:#C9D6F5"; b2.textContent = "방문 도장 " + need + "/" + need + " · 먼저 받고 복채는 자율";
+    txt.appendChild(b1); txt.appendChild(b2);
+    var go = d.createElement("a"); go.href = "/me?utm=toast"; go.textContent = "내 현황";
+    go.style.cssText = "flex:none;padding:9px 13px;border-radius:999px;background:#FFE066;color:#12224A;font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap";
+    var x = d.createElement("button"); x.type = "button"; x.setAttribute("aria-label", "닫기"); x.textContent = "×";
+    x.style.cssText = "flex:none;border:0;background:none;color:#9DB8F5;font-size:20px;line-height:1;padding:4px 6px;cursor:pointer";
+    x.addEventListener("click", function () { if (el.parentNode) el.parentNode.removeChild(el); });
+    el.appendChild(txt); el.appendChild(go); el.appendChild(x);
+    d.body.appendChild(el);
+    w.setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 20000);
+  }
+  function stamp() {
+    try {
+      if (stamping || !w.fetch || w.localStorage.getItem(HUB) !== "1") return;
+      var today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+      if (w.localStorage.getItem(HUB_DAY) === today) return;
+      stamping = true;
+      w.fetch("/api/hub" + (is() ? "?ch=1" : ""), { credentials: "same-origin", cache: "no-store" })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          stamping = false;
+          if (!j || !j.ok || !j.state) return;
+          var s = j.state;
+          if (!s.joined) { w.localStorage.removeItem(HUB); return; }
+          w.localStorage.setItem(HUB_DAY, today);
+          if (s.tier === "member" && s.visitOk && w.localStorage.getItem(HUB_OPEN) !== "1") {
+            w.localStorage.setItem(HUB_OPEN, "1");
+            track("hub_open", { days: s.visitDays || 0 });
+            if (d.body) hubToast(s.need || 2); else d.addEventListener("DOMContentLoaded", function () { hubToast(s.need || 2); });
+          }
+        })
+        .catch(function () { stamping = false; /* 다음 방문에 다시 */ });
+    } catch (e) { stamping = false; /* 저장소가 막혀 있으면 넘어간다 */ }
+  }
+  try {
+    var inv = new URLSearchParams(w.location.search).get("inv");
+    if (inv && /^[0-9a-z]{6,24}$/i.test(inv)) w.localStorage.setItem("aisaju_inv", inv);
+  } catch (e) { /* 주소·저장소를 못 읽어도 진행 */ }
+  stamp();
+  d.addEventListener("visibilitychange", function () { if (d.visibilityState === "visible") stamp(); });
 
   w.AJMember = { is: is, info: info, mark: mark, begin: begin, wait: wait, confirm: confirm, settle: settle, on: on, setTracker: setTracker, CHANNEL_ADD: CHANNEL_ADD };
 })(window, document);

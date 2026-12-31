@@ -19,6 +19,7 @@ const OUT: Partial<Record<NavTo, string>> = {
   ohaeng: "/ohaeng/",
   match: "/ohaeng/#match",
   me: "/ohaeng/#me",
+  hub: "/me?utm=home_nav",
   q: "/q?utm=home_nav",
   learn: "/learn?utm=home_nav",
   ask: "/ask?utm=home_nav",

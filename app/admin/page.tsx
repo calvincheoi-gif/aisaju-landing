@@ -22,7 +22,7 @@ interface Consultation {
   concern: string | null;
   estimated_price: number | null;
   status: Status | null;
-  payment_method: "bank" | "kakaopay" | null;
+  payment_method: "bank" | "kakaopay" | "after" | null;
   payment_status: PaymentStatus | null;
   discount_rate: number | null;
   discount_source: "auto" | "manual" | "admin_adjusted" | "none" | null;
@@ -54,6 +54,7 @@ const STATUS_LABELS: Record<Status, string> = {
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   bank: "계좌이체",
   kakaopay: "카카오페이",
+  after: "후불 · 복채 자율 (복채 확인은 「회원·감수·복채」)",   // 2026-12-31~ 입문 리포트 감수 요청
 };
 
 const DISCOUNT_SOURCE_LABELS: Record<string, string> = {

@@ -158,7 +158,7 @@ export default function AskForm() {
       {full && (
         <div className="mb-4 rounded-xl border border-[#F3D9D2] bg-[#FFF7F5] p-4 text-center text-[13px] leading-relaxed text-[#7C2D12]">
           오늘 {CAP}명이 모두 찼습니다. 내일 다시 열립니다.<br />
-          기다리기 어려우시면 <a className="font-bold underline" href="/consult?mode=simple&item=reportOnly&utm=ask_full">개인 종합 리포트 9,900원</a>으로 바로 받으실 수 있어요.
+          기다리기 어려우시면 소장 감수 <a className="font-bold underline" href="/consult?mode=simple&item=reportOnly&utm=ask_full">개인 종합 리포트</a>를 요청해 보세요 — 회원은 먼저 받고, 복채는 마음 가는 만큼입니다.
         </div>
       )}
 

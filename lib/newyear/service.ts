@@ -5,6 +5,7 @@
  *   claimPayment  고객의 「입금 완료」 신고. 한 장 상품은 생성 대기로, 상세본은 입금 확인 대기로.
  *   claimMemberFree  멤버(카톡 채널 친구) 무료 발행 — 한 장 상품만. 기기당·하루 한도 안에서 생성 대기로 (2026-12-31~).
  *   generateCard  한 장 상품 자동 생성(AI 초안 1회). 한 주문에 한 번만 돈다.
+ *   markTipOnOrder  후불 상세본의 복채 알림을 주문에 적는다(2026-12-31~). 자격·한도·장부는 lib/hub/.
  *   admin*        입금 확인·초안·저장·승인·전달 — 상세본의 감수 흐름.
  */
 import { randomUUID } from "crypto";
@@ -16,7 +17,9 @@ import { draftPartCount, priorDigest } from "./content/parts";
 import { DraftError, runDraft, type DraftContext } from "./content/writer";
 import { compute, InputError } from "./engines";
 import { TEMPLATE_VERSION, type FieldValues } from "./render/spec";
-import { beginGeneration, countByDevice, countMemberFree, countUnconfirmedClaims, getById, getByToken, insertOrder, listOpenNotices, listUnconfirmedClaims, markNoticeMatched, saveNotice, updateById } from "./store/server";
+import { cancelRequest, HubError, reserve, syncTipFromOrder } from "@/lib/hub/service";
+import type { ReviewKind } from "@/lib/hub/policy";
+import { beginGeneration, countByDevice, countMemberFree, countUnconfirmedClaims, getById, getByRef, getByToken, insertOrder, listOpenNotices, listUnconfirmedClaims, markNoticeMatched, saveNotice, updateById } from "./store/server";
 import { nameMatches, noticeKey, parseAmount, pickOrder } from "./paynotice";
 import type { OrderInput, OrderRow } from "./types";
 
@@ -59,7 +62,7 @@ function draftCtx(p: Product, o: OrderRow, brief: string, part = 0): DraftContex
   return { product: p.key, family: p.family, brief, name: o.name ?? undefined, concern: o.input.concern, prior: priorDigest(p.key, part, o.content) };
 }
 
-export interface CreateMeta { utm?: string | null; referrer?: string | null; deviceCode?: string | null; /** 미리보기 주소(운영 도메인이 아닌 곳)에서 온 요청 — 시즌 전 시험을 허용 */ preview?: boolean }
+export interface CreateMeta { /** 회원 쿠키 값 — 후불 상세본(감수 요청권)에만 쓴다 */ hubToken?: string | null; utm?: string | null; referrer?: string | null; deviceCode?: string | null; /** 미리보기 주소(운영 도메인이 아닌 곳)에서 온 요청 — 시즌 전 시험을 허용 */ preview?: boolean }
 
 export async function createOrder(productKey: string, raw: OrderInput, meta: CreateMeta): Promise<OrderRow> {
   const p = getProduct(productKey);
@@ -79,22 +82,57 @@ export async function createOrder(productKey: string, raw: OrderInput, meta: Cre
   if (p.needs.includes("name") && !input.name) throw new InputError("이름을 적어 주세요.");
   if (p.needs.includes("contact") && !input.contact) throw new InputError("결과를 전해 드릴 연락처를 적어 주세요.");
   const device = clip(meta.deviceCode, 60) || null;
+  const after = p.pay === "after";
   if (p.pay === "free" && (await countByDevice(device, 24, p.key)) >= 10) throw new FlowError("오늘은 충분히 뽑으셨어요. 내일 다시 뽑아 보세요.", 429);
 
   const eng = compute(p.key, input);                       // 입력이 틀리면 여기서 InputError
   const id = randomUUID(), now = new Date().toISOString();
   const base: OrderRow = {
-    id, created_at: now, updated_at: now, ref_no: refNo(), share_token: randomUUID(), product_key: p.key, target_year: 2027, price: p.price,
+    id, created_at: now, updated_at: now, ref_no: refNo(), share_token: randomUUID(), product_key: p.key, target_year: 2027, price: after ? 0 : p.price,
     name: input.name ?? null, contact: input.contact ?? null, payer_name: null, input, computed: { ...eng.computed, brief: eng.brief },
     content: eng.fields, content_source: eng.complete ? "bank" : null, template_version: TEMPLATE_VERSION,
-    status: p.pay === "free" ? "ready" : "awaiting_payment", payment_status: p.pay === "free" ? "none" : "pending",
+    /* 후불(after): 결제 단계 없이 바로 초안·감수 대기열로. 받는 값은 0원이고, 복채는 받아 본 뒤에 따로 적힌다 */
+    status: p.pay === "free" ? "ready" : after ? "queued" : "awaiting_payment", payment_status: p.pay === "free" || after ? "none" : "pending",
     paid_claimed_at: null, paid_confirmed_at: null, gen_started_at: null, gen_attempts: 0, gen_error: null,
     reviewer: null, reviewed_at: null, review_note: null, delivered_at: p.pay === "free" ? now : null, viewed_at: null, view_count: 0,
     utm: clip(meta.utm, 60) || null, referrer: clip(meta.referrer, 200) || null, device_code: device,
   };
   if (p.pay === "free" && !checkContent(p.key, eng.fields).ok) throw new FlowError("카드를 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.", 500);
   if (p.review) base.content = { ...eng.fields, ...sysFields(base, false) };
-  return insertOrder(base);
+  if (!after) return insertOrder(base);
+  /* 후불 상세본 = 감수 요청권 한 장을 쓴다. 장부에 먼저 올리고(자격·한 달·하루 한도 확인) 주문을 저장한다 */
+  try { await reserve(meta.hubToken, `ny:${p.key}` as ReviewKind, base.ref_no, base.name, p.price); }
+  catch (e) { if (e instanceof HubError) throw new FlowError(e.message, e.status); throw e; }
+  try { return await insertOrder(base); }
+  catch (e) { await cancelRequest(base.ref_no).catch(() => undefined); throw e; }
+}
+
+/**
+ * 후불 상세본의 복채 — 고객이 「보냈어요」를 누르면 주문에도 적는다.
+ * 금액이 있으면 결제 상태를 「송금 완료 신고」로 바꾼다 → 관리 화면의 입금 확인, 기존 알림 메일이 그대로 쓰인다.
+ * 0원(이번엔 마음만)은 메모만 남긴다. 이미 입금 확인된 주문은 건드리지 않는다.
+ */
+export async function markTipOnOrder(refNo: string, amount: number, payer: string | null): Promise<void> {
+  const o = await getByRef(refNo);
+  if (!o) return;
+  const p = getProduct(o.product_key);
+  if (!p || p.pay !== "after" || o.payment_status === "confirmed") return;
+  if (amount > 0) await updateById(o.id, { price: amount, payment_status: "claimed", payer_name: clip(payer, 20) || o.name, paid_claimed_at: new Date().toISOString() });
+  else await updateById(o.id, { review_note: [o.review_note, "복채: 이번엔 마음만"].filter(Boolean).join(" · ") });
+}
+
+/**
+ * 「회원·감수·복채」 화면에서 복채를 확인·되돌림·직접 기록했을 때 — 후불 주문의 결제 칸을 같이 맞춘다.
+ * confirmed: 입금 확인(금액·보낸 분이 오면 함께 적는다) · none: 복채 기록을 처음으로
+ */
+export async function syncOrderFromTip(refNo: string, to: "confirmed" | "none", amount?: number | null, payer?: string | null): Promise<void> {
+  const o = await getByRef(refNo);
+  if (!o || getProduct(o.product_key)?.pay !== "after") return;
+  if (to === "none") { await updateById(o.id, { payment_status: "none", price: 0, payer_name: null }); return; }
+  await updateById(o.id, {
+    payment_status: "confirmed", paid_confirmed_at: new Date().toISOString(),
+    ...(amount && amount > 0 ? { price: amount } : {}), ...(payer ? { payer_name: clip(payer, 20) } : {}),
+  });
 }
 
 export async function claimPayment(token: string, payerName: string): Promise<OrderRow> {
@@ -203,8 +241,14 @@ export async function adminSetPayment(id: string, to: "confirmed" | "rejected" |
     const row = await updateById(id, { payment_status: "confirmed", paid_confirmed_at: new Date().toISOString(), status });
     /* 한 장 상품: 입금 확인과 동시에 서버가 바로 만든다 — 고객이 화면을 닫아 두었어도 다시 들어오면 결과가 있다 */
     const p = getProduct(o.product_key)!;
+    if (p.pay === "after") await syncTipFromOrder(o.ref_no, "confirmed").catch(() => undefined);   // 후불: 감수 요청 장부의 복채도 「확인」으로
     if (!p.review && p.pay === "claim" && row.status === "queued") return generateCard(row.share_token);
     return row;
+  }
+  /* 후불 상세본: 복채 신고가 실제 입금과 맞지 않으면 「아직」으로 되돌릴 뿐, 이미 전달한 리포트는 닫지 않는다 */
+  if (getProduct(o.product_key)?.pay === "after") {
+    await syncTipFromOrder(o.ref_no, "none").catch(() => undefined);
+    return updateById(id, { payment_status: "none", price: 0, payer_name: null });
   }
   return updateById(id, { payment_status: to, status: "cancelled" });
 }

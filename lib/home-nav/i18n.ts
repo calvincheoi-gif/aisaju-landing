@@ -41,6 +41,8 @@ const T: Record<string, [en: string, ja: string, zh: string, fr: string]> = {
   nsRev:     ["Client reviews", "お客様の声", "用户评价", "Avis clients"],
   nsRevN:    ["Read the reviews", "レビューを見る", "查看评价", "Lire les avis"],
   nsKakao:   ["Ask on KakaoTalk", "カカオトークで質問", "用 KakaoTalk 提问", "Demander sur KakaoTalk"],
+  nsHub:     ["Membership (Korean)", "会員(韓国語)", "会员(韩语)", "Membres (coréen)"],
+  nsHubN:    ["Visit stamps · review requests", "来訪スタンプ · 監修依頼", "到访印章 · 审核申请", "Tampons · relecture"],
   nsMe:      ["My page", "マイページ", "我的页面", "Mon espace"],
   nsMeN:     ["My element result", "自分の五行結果", "我的五行结果", "Mon résultat"],
   nsCh:      ["Add our KakaoTalk channel", "カカオチャンネル追加", "添加 KakaoTalk 频道", "Ajouter la chaîne KakaoTalk"],

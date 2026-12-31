@@ -65,7 +65,7 @@ export default function WorryNextStep({ w, resultTag }: { w: Worry; resultTag?: 
           onClick={() => track("q_cta_paid", { slug: w.slug, result: resultTag || null })}
           className="font-bold text-[#1E3A8A] underline decoration-[#93C5FD] underline-offset-2"
         >
-          개인 종합 리포트(10~20장) 9,900원부터
+          개인 종합 리포트(10~20장) — 먼저 받고 복채는 자율
         </a>
         <br />대운·세운까지 짚는 Special 상담도 같은 곳에서 신청할 수 있어요.
       </p>
