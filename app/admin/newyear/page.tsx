@@ -6,7 +6,7 @@ import { getProduct, won } from "@/lib/newyear/catalog";
 import { draftPartCount } from "@/lib/newyear/content/parts";
 import { checkContent, fieldLabel } from "@/lib/newyear/content/validate";
 import { getSpec, type FieldValues, type SpecField } from "@/lib/newyear/render/spec";
-import { ADMIN_PAY_LABEL, ADMIN_STATUS_LABEL } from "@/lib/newyear/status";
+import { adminPayLabel, ADMIN_STATUS_LABEL } from "@/lib/newyear/status";
 import type { OrderRow, OrderStatus } from "@/lib/newyear/types";
 
 /**
@@ -190,7 +190,7 @@ export default function AdminNewYearPage() {
           <div className="rounded-lg border border-border bg-white p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <div className="text-[12px] text-body">{sel.ref_no} · {fmt(sel.created_at)} · <span className={`rounded px-1.5 py-0.5 ${STATUS_COLOR[sel.status]}`}>{ADMIN_STATUS_LABEL[sel.status]}</span> · {ADMIN_PAY_LABEL[sel.payment_status]}{sel.payer_name ? ` (입금자 ${sel.payer_name})` : ""}</div>
+                <div className="text-[12px] text-body">{sel.ref_no} · {fmt(sel.created_at)} · <span className={`rounded px-1.5 py-0.5 ${STATUS_COLOR[sel.status]}`}>{ADMIN_STATUS_LABEL[sel.status]}</span> · {adminPayLabel(p, sel.payment_status)}{sel.payer_name ? ` (입금자 ${sel.payer_name})` : ""}</div>
                 <div className="mt-1 text-[16px] font-bold text-ink-900">{p.no} {p.name} · {won(sel.price)}</div>
                 <div className="mt-1 text-[12.5px] text-body">{sel.name ?? "이름 없음"} · {sel.contact ?? "연락처 없음"} · 유입 {sel.utm || "-"} · 열람 {sel.view_count}회{sel.reviewed_at ? ` · 승인 ${fmt(sel.reviewed_at)}` : ""}</div>
                 {sel.input.concern && <div className="mt-1 text-[12.5px] text-ink-900">고민: “{sel.input.concern}”</div>}
@@ -271,7 +271,7 @@ export default function AdminNewYearPage() {
               <div className="text-body"><div className="font-semibold text-ink-900">{r.ref_no}</div><div className="text-[11.5px]">{fmt(r.created_at)}</div></div>
               <div className="min-w-0 truncate text-ink-900">{rp?.no} {rp?.name} <span className="text-body">· {won(r.price)}</span></div>
               <div className="min-w-0 truncate text-body">{r.name ?? "-"} · {r.contact ?? "-"}</div>
-              <div className={r.payment_status === "claimed" ? "font-semibold text-amber-700" : "text-body"}>{ADMIN_PAY_LABEL[r.payment_status]}</div>
+              <div className={r.payment_status === "claimed" ? "font-semibold text-amber-700" : "text-body"}>{adminPayLabel(rp, r.payment_status)}</div>
               <div><span className={`rounded px-1.5 py-0.5 text-[12px] ${STATUS_COLOR[r.status]}`}>{ADMIN_STATUS_LABEL[r.status]}</span></div>
             </button>
           );

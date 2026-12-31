@@ -4,6 +4,8 @@
  * 주문 한 건의 흐름
  *   무료 카드   : queued → generating → ready
  *   990원 카드  : awaiting_payment → (입금 완료 신고) queued → generating → ready     ※ 입금은 나중에 대조
+ *   멤버 무료   : awaiting_payment → (멤버 무료 요청 — 값 0원 · 결제 none 으로 바뀜) queued → generating → ready
+ *                 ※ 2026-12-31~ 한 장 2종만. 카톡 채널 친구에게, 기기당·하루 한도 안에서 (member-offer.ts)
  *   상세본      : awaiting_payment → (입금 확인) queued → generating(초안) → review(감수) → ready(승인·전달)
  *   어디서든    : failed(다시 시도 가능) / cancelled
  */

@@ -71,7 +71,11 @@ export function mountHomeNav(root: HTMLElement, track: Track, opts: { kakaoUrl: 
     close();
     const k = to as NavTo;
     if (k === "kakao") window.open(opts.kakaoUrl, "_blank");
-    else if (k === "chadd") window.open(CHANNEL_ADD, "_blank");
+    else if (k === "chadd") {
+      /* 채널 화면을 다녀오면 멤버(카톡 채널 친구)로 알아본다 — public/member.js (2026-12-31) */
+      (window as unknown as { AJMember?: { wait(from: string): void } }).AJMember?.wait(`home_${from}`);
+      window.open(CHANNEL_ADD, "_blank");
+    }
     else if (OUT[k]) window.location.href = OUT[k] as string;
     else if (IN[k]) jump(IN[k] as string);
   };

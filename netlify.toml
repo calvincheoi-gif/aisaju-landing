@@ -26,3 +26,10 @@
   for = "/og-home-sq.jpg"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
+
+# 멤버(카톡 채널 친구) 인식 파일 — 사이트 전체와 오행 앱이 같이 쓴다 (2026-12-31).
+# 인식 규칙을 고쳤을 때 폰에 옛 파일이 남아 있으면 화면마다 판정이 달라지므로 바로 반영되게 한다.
+[[headers]]
+  for = "/member.js"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"

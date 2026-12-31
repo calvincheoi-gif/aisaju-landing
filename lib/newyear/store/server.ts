@@ -123,6 +123,25 @@ export async function countUnconfirmedClaims(hours: number, productKeys: string[
   return count ?? 0;
 }
 
+/**
+ * 멤버 무료로 연 주문 수 (2026-12-31) — 한 장 상품인데 결제 상태가 「무료(none)」인 것.
+ * 기기·상품을 주면 그 기기가 그 상품을 무료로 받은 횟수, 안 주면 전체(하루 한도 확인용). 기준 시각은 무료로 연 때(paid_claimed_at).
+ * skipFailed: 만들다 실패한 건은 세지 않는다 — 결과를 받지 못한 분이 새로 신청했을 때 「이미 받으셨어요」로 막히지 않게(기기 한도에만 쓴다).
+ */
+export async function countMemberFree(opts: { productKeys: string[]; sinceIso: string; device?: string | null; productKey?: string; skipFailed?: boolean }): Promise<number> {
+  const client = db();
+  if (!client)
+    return [...mem().values()].filter((o) => o.payment_status === "none" && o.status !== "cancelled" && !(opts.skipFailed && o.status === "failed") && opts.productKeys.includes(o.product_key)
+      && (o.paid_claimed_at ?? "") >= opts.sinceIso && (!opts.device || o.device_code === opts.device) && (!opts.productKey || o.product_key === opts.productKey)).length;
+  let q = client.from(TABLE).select("id", { count: "exact", head: true }).eq("payment_status", "none").neq("status", "cancelled").in("product_key", opts.productKeys).gte("paid_claimed_at", opts.sinceIso);
+  if (opts.skipFailed) q = q.neq("status", "failed");
+  if (opts.device) q = q.eq("device_code", opts.device);
+  if (opts.productKey) q = q.eq("product_key", opts.productKey);
+  const { count, error } = await q;
+  if (error) throw new StoreError(error.message);
+  return count ?? 0;
+}
+
 export async function bumpView(id: string, viewCount: number): Promise<void> {
   const client = db();
   const patch = { view_count: viewCount + 1, viewed_at: new Date().toISOString() };

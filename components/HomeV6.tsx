@@ -889,7 +889,7 @@ ko: {},   /* 한국어는 HTML 원문을 그대로 쓴다 (applyLang 이 원본�
 en: {
  /* v7 (2026-11-20) — 결과 카드 · 고민 체크 · 리포트·상담 구간 (바로가기·메뉴 문구는 lib/home-nav/i18n.ts) */
  pvCta:"Make my result card · 1 min ›",
- pvNote:"The check is free · on the result screen you can also get the <b>AI element reading (990 KRW)</b> right away",
+ pvNote:"The check is free · the <b>AI element reading</b> is free for KakaoTalk channel friends <s>990 KRW</s>",
  needsSub2:"Pick a worry, take a <b>30-second check</b>, and we point you in a direction · free",
  needAll:"See all <var class='wn'></var> worries ›",
  rpH2:"Want to go deeper? <b>A person reads it</b> for you",
@@ -1070,7 +1070,7 @@ en: {
 ja: {
  /* v7 (2026-11-20) — 결과 카드 · 고민 체크 · 리포트·상담 구간 (바로가기·메뉴 문구는 lib/home-nav/i18n.ts) */
  pvCta:"自分の結果カードを作る · 1分 ›",
- pvNote:"診断は無料 · 結果画面で<b>AI 五行解説(990ウォン)</b>もすぐ受け取れます",
+ pvNote:"診断は無料 · <b>AI 五行解説</b>もカカオトークチャンネルの友だちは無料 <s>990ウォン</s>",
  needsSub2:"悩みを選ぶと、<b>30秒チェック</b>のあと方向をお伝えします · 無料",
  needAll:"悩み<var class='wn'></var>件をすべて見る ›",
  rpH2:"もっと深く見たいなら、<b>人が直接</b>見ます",
@@ -1251,7 +1251,7 @@ ja: {
 zh: {
  /* v7 (2026-11-20) — 결과 카드 · 고민 체크 · 리포트·상담 구간 (바로가기·메뉴 문구는 lib/home-nav/i18n.ts) */
  pvCta:"生成我的结果卡 · 1 分钟 ›",
- pvNote:"测试免费 · 在结果页还可立即获取<b>AI 五行解读（990韩元）</b>",
+ pvNote:"测试免费 · <b>AI 五行解读</b>对 KakaoTalk 频道好友免费 <s>990韩元</s>",
  needsSub2:"选一个烦恼，做完<b>30秒自测</b>，为你指出方向 · 免费",
  needAll:"查看全部<var class='wn'></var>个烦恼 ›",
  rpH2:"想看得更深？<b>由真人亲自</b>来看",
@@ -1432,7 +1432,7 @@ zh: {
 fr: {
  /* v7 (2026-11-20) — 결과 카드 · 고민 체크 · 리포트·상담 구간 (바로가기·메뉴 문구는 lib/home-nav/i18n.ts) */
  pvCta:"Créer ma carte · 1 min ›",
- pvNote:"Le diagnostic est gratuit · sur l’écran de résultat, la <b>lecture IA des cinq phases (990 KRW)</b> est disponible aussitôt",
+ pvNote:"Le diagnostic est gratuit · la <b>lecture IA des cinq phases</b> est offerte aux amis de la chaîne KakaoTalk <s>990 KRW</s>",
  needsSub2:"Choisissez un souci : après un <b>test de 30 secondes</b>, nous vous donnons une direction · gratuit",
  needAll:"Voir les <var class='wn'></var> soucis ›",
  rpH2:"Pour aller plus loin, <b>un expert lit lui-même</b> votre thème",
@@ -1814,7 +1814,7 @@ const HTML = String.raw`
       </div>
     </div></div>
     <button class="pv-cta" type="button" data-go="nav" data-from="result" data-to="ohaeng" data-i="pvCta">내 결과 카드 만들기 · 1분 ›</button>
-    <div class="pv-note" data-i="pvNote">진단은 무료 · 결과 화면에서 <b>AI 오행 해설 990원</b>도 바로 받을 수 있어요</div>
+    <div class="pv-note" data-i="pvNote">진단은 무료 · <b>AI 오행 해설</b>도 카톡 채널 친구는 무료 <s>990원</s></div>
   </section>
 
   <!--LEARN_SLOT-->
