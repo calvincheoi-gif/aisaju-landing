@@ -16,16 +16,17 @@ export default function BokchaePanel() {
   const { d, lang } = useHubDict();
   const [ref, setRef] = useState("");
   const [info, setInfo] = useState<Info | null>(null);
-  const [busy, setBusy] = useState(false), [err, setErr] = useState<string | null>(null);
+  /* 오류는 종류만 기억한다 — 글은 그릴 때 지금 언어로 고른다(주소의 ?ref= 로 바로 찾는 때는 화면 언어가 아직 정해지기 전이다) */
+  const [busy, setBusy] = useState(false), [err, setErr] = useState<null | "badRef" | "notFound" | "net">(null);
 
   async function find(v: string) {
     const code = v.trim().toUpperCase();
-    if (!/^(NY|CS)-\d{6}-\d{4}$/.test(code)) { setErr(d.badRef); return; }
+    if (!/^(NY|CS)-\d{6}-\d{4}$/.test(code)) { setErr("badRef"); return; }
     setBusy(true); setErr(null); setInfo(null);
     try {
       const j = await fetch(`/api/hub/tip?ref=${encodeURIComponent(code)}`, { cache: "no-store" }).then((r) => r.json());
-      if (!j.ok) setErr(d.notFound); else setInfo({ refNo: j.info.refNo, kind: j.info.kind, suggest: j.info.suggest });
-    } catch { setErr(d.net); }
+      if (!j.ok) setErr("notFound"); else setInfo({ refNo: j.info.refNo, kind: j.info.kind, suggest: j.info.suggest });
+    } catch { setErr("net"); }
     finally { setBusy(false); }
   }
   useEffect(() => { const q = new URLSearchParams(window.location.search).get("ref"); if (q) { setRef(q.toUpperCase()); void find(q); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
@@ -41,7 +42,7 @@ export default function BokchaePanel() {
           <button type="submit" disabled={busy} className="shrink-0 rounded-xl bg-[#12224A] px-4 py-3 text-[14px] font-extrabold text-white disabled:opacity-60">{busy ? d.finding : d.find}</button>
         </div>
         <p className="mt-1.5 break-keep text-[12px] text-[#94A3B8]">{d.refHint}</p>
-        {err && <p role="alert" className="mt-2.5 break-keep rounded-xl bg-[#FFF1F1] px-3.5 py-2.5 text-[13px] font-semibold text-[#B42318]">{err}</p>}
+        {err && <p role="alert" className="mt-2.5 break-keep rounded-xl bg-[#FFF1F1] px-3.5 py-2.5 text-[13px] font-semibold text-[#B42318]">{d[err]}</p>}
       </form>
       {info && (
         <>

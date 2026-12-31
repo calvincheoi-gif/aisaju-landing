@@ -27,7 +27,8 @@ export default function MePanel() {
   const won = (n: number) => formatPrice(n, lang);
   const member = useMember();
   const [recent, setRecent] = useState<RecentOrder[]>([]);
-  const [note, setNote] = useState<string | null>(null);
+  /* 알림은 종류만 기억하고, 글은 그릴 때 지금 언어로 고른다. text 는 서버가 준 한국어 안내(한국어 화면에서만 쓴다) */
+  const [note, setNote] = useState<null | { k: "inviteApplied" | "doneLeave" | "doneWithdraw" | "actFail" } | { text: string }>(null);
   const [invite, setInvite] = useState("");
   const [ask, setAsk] = useState<null | "leave" | "withdraw">(null);
   const [busy, setBusy] = useState(false);
@@ -36,7 +37,7 @@ export default function MePanel() {
   /* 이미 회원인데 초대 주소로 들어왔으면 그 자리에서 등급을 올린다 */
   useEffect(() => {
     if (!state?.joined || !invite || state.tier !== "member") return;
-    void applyInvite(invite).then((r) => { setInvite(""); setNote(r.ok ? d.inviteApplied : lang === "ko" ? r.error ?? null : null); });
+    void applyInvite(invite).then((r) => { setInvite(""); setNote(r.ok ? { k: "inviteApplied" } : r.error ? { text: r.error } : null); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state?.joined, invite]);
 
@@ -46,10 +47,11 @@ export default function MePanel() {
     setBusy(true);
     const r = ask === "withdraw" ? await withdraw() : await leave();
     setBusy(false);
-    setNote(r.ok ? (ask === "withdraw" ? d.doneWithdraw : d.doneLeave) : d.actFail);
+    setNote(r.ok ? { k: ask === "withdraw" ? "doneWithdraw" : "doneLeave" } : { k: "actFail" });
     setAsk(null);
   }
 
+  const noteText = !note ? null : "k" in note ? d[note.k] : lang === "ko" ? note.text : d.actFail;
   const reqMsg = !state ? "" : state.canRequest ? d.reqCan : state.reason === "visit" ? d.reqVisit : state.reason === "today" ? d.reqToday : state.reason === "month" ? d.reqMonth : d.reqOff;
   const tiers = d.tiers({ free: MEMBER_FREE_PER_DEVICE, days: state?.need ?? HUB_DEFAULT.visitDays, m1: HUB_DEFAULT.monthly.member, m2: HUB_DEFAULT.monthly.acq });
 
@@ -62,7 +64,7 @@ export default function MePanel() {
         {loading && <p className={`${card} text-center text-[13.5px] text-[#64748B]`}>{d.loading}</p>}
         {!loading && !state && <p className="rounded-2xl bg-[#FFF1F1] px-4 py-4 text-[13.5px] font-semibold text-[#B42318]">{d.loadFail}</p>}
         {state && <HubStatus s={state} />}
-        {note && <p role="status" className="break-keep rounded-xl bg-[#ECFDF5] px-3.5 py-3 text-[13px] font-semibold text-[#047857]">{note}</p>}
+        {noteText && <p role="status" className="break-keep rounded-xl bg-[#ECFDF5] px-3.5 py-3 text-[13px] font-semibold text-[#047857]">{noteText}</p>}
         {state && !state.joined && invite && <p className="break-keep rounded-xl bg-[#FFFBEA] px-3.5 py-3 text-[13px] font-semibold text-[#7A5B00]">{d.inviteArrived}</p>}
         {state && !state.joined && <HubJoin from="me" />}
 
