@@ -17,7 +17,7 @@ import { draftPartCount, priorDigest } from "./content/parts";
 import { DraftError, runDraft, type DraftContext } from "./content/writer";
 import { compute, InputError } from "./engines";
 import { TEMPLATE_VERSION, type FieldValues } from "./render/spec";
-import { cancelRequest, HubError, reserve } from "@/lib/hub/service";
+import { cancelRequest, HubError, reserve, syncTipFromOrder } from "@/lib/hub/service";
 import type { ReviewKind } from "@/lib/hub/policy";
 import { beginGeneration, countByDevice, countMemberFree, countUnconfirmedClaims, getById, getByRef, getByToken, insertOrder, listOpenNotices, listUnconfirmedClaims, markNoticeMatched, saveNotice, updateById } from "./store/server";
 import { nameMatches, noticeKey, parseAmount, pickOrder } from "./paynotice";
@@ -119,6 +119,20 @@ export async function markTipOnOrder(refNo: string, amount: number, payer: strin
   if (!p || p.pay !== "after" || o.payment_status === "confirmed") return;
   if (amount > 0) await updateById(o.id, { price: amount, payment_status: "claimed", payer_name: clip(payer, 20) || o.name, paid_claimed_at: new Date().toISOString() });
   else await updateById(o.id, { review_note: [o.review_note, "복채: 이번엔 마음만"].filter(Boolean).join(" · ") });
+}
+
+/**
+ * 「회원·감수·복채」 화면에서 복채를 확인·되돌림·직접 기록했을 때 — 후불 주문의 결제 칸을 같이 맞춘다.
+ * confirmed: 입금 확인(금액·보낸 분이 오면 함께 적는다) · none: 복채 기록을 처음으로
+ */
+export async function syncOrderFromTip(refNo: string, to: "confirmed" | "none", amount?: number | null, payer?: string | null): Promise<void> {
+  const o = await getByRef(refNo);
+  if (!o || getProduct(o.product_key)?.pay !== "after") return;
+  if (to === "none") { await updateById(o.id, { payment_status: "none", price: 0, payer_name: null }); return; }
+  await updateById(o.id, {
+    payment_status: "confirmed", paid_confirmed_at: new Date().toISOString(),
+    ...(amount && amount > 0 ? { price: amount } : {}), ...(payer ? { payer_name: clip(payer, 20) } : {}),
+  });
 }
 
 export async function claimPayment(token: string, payerName: string): Promise<OrderRow> {
@@ -227,11 +241,15 @@ export async function adminSetPayment(id: string, to: "confirmed" | "rejected" |
     const row = await updateById(id, { payment_status: "confirmed", paid_confirmed_at: new Date().toISOString(), status });
     /* 한 장 상품: 입금 확인과 동시에 서버가 바로 만든다 — 고객이 화면을 닫아 두었어도 다시 들어오면 결과가 있다 */
     const p = getProduct(o.product_key)!;
+    if (p.pay === "after") await syncTipFromOrder(o.ref_no, "confirmed").catch(() => undefined);   // 후불: 감수 요청 장부의 복채도 「확인」으로
     if (!p.review && p.pay === "claim" && row.status === "queued") return generateCard(row.share_token);
     return row;
   }
   /* 후불 상세본: 복채 신고가 실제 입금과 맞지 않으면 「아직」으로 되돌릴 뿐, 이미 전달한 리포트는 닫지 않는다 */
-  if (getProduct(o.product_key)?.pay === "after") return updateById(id, { payment_status: "none", price: 0, payer_name: null });
+  if (getProduct(o.product_key)?.pay === "after") {
+    await syncTipFromOrder(o.ref_no, "none").catch(() => undefined);
+    return updateById(id, { payment_status: "none", price: 0, payer_name: null });
+  }
   return updateById(id, { payment_status: to, status: "cancelled" });
 }
 

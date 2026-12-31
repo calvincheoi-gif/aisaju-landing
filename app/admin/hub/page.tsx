@@ -28,6 +28,7 @@ export default function AdminHubPage() {
   const [data, setData] = useState<Data | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [askCancel, setAskCancel] = useState<string | null>(null);
+  const [rec, setRec] = useState<{ id: string; amount: string; payer: string } | null>(null);   // 복채 직접 기록 중인 줄
   const [label, setLabel] = useState(""), [tier, setTier] = useState<"acq" | "regular">("acq"), [maxUses, setMaxUses] = useState(1), [days, setDays] = useState(30);
   const H = (pw = password) => ({ "x-admin-password": pw, "Content-Type": "application/json" });
 
@@ -75,18 +76,35 @@ export default function AdminHubPage() {
   const paidSum = paid.reduce((a, r) => a + (r.tip_amount ?? 0), 0);
   const suggestOf = (r: HubRequest) => r.suggest ?? REVIEW_KINDS[r.kind]?.suggest ?? 0;
   const paidSuggest = paid.reduce((a, r) => a + suggestOf(r), 0);
+  /* 월 결산용 — 그 달(한국 시각)에 받은 복채를 CSV 로. 매출은 받은 달 기준이라 요청한 날이 아니라 복채를 알린 때로 가른다 */
+  const kst = (iso: string) => new Date(new Date(iso).getTime() + 9 * 3600_000).toISOString();
+  const prevMonth = (() => { const d = new Date(`${data.today}T00:00:00Z`); d.setUTCDate(0); return d.toISOString().slice(0, 7); })();
+  function downloadTips(ym: string) {
+    const rows = data!.requests.filter((r) => r.status === "open" && (r.tip_amount ?? 0) > 0 && r.tip_at && kst(r.tip_at).slice(0, 7) === ym && (r.tip_state === "claimed" || r.tip_state === "confirmed"));
+    const cell = (v: unknown) => { const t = String(v ?? ""); return `"${(/^[=+\-@]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`; };   // 수식으로 읽히지 않게
+    const head = ["복채 받은 때(한국 시각)", "접수번호", "리포트", "받는 분", "보낸 분", "복채 금액", "제안 복채", "상태"];
+    const body = rows.map((r) => [kst(r.tip_at!).slice(0, 16).replace("T", " "), r.ref_no, REVIEW_KINDS[r.kind]?.name ?? r.kind, r.name ?? "", r.tip_payer ?? "", r.tip_amount ?? 0, suggestOf(r), r.tip_state === "confirmed" ? "입금 확인" : "보냈다고 알림(입금 미확인)"]);
+    const csv = "\uFEFF" + [head, ...body].map((a) => a.map(cell).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a"); a.href = url; a.download = `AI사주랩_복채내역_${ym}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    setMsg(`${ym} 복채 ${rows.length}건을 내려받았습니다${rows.length ? "" : "(받은 복채가 없습니다)"}.`);
+  }
   return (
     <main className="mx-auto max-w-5xl px-6 py-8">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h1 className="text-[22px] font-bold text-ink-900">회원 · 감수 요청 · 복채</h1>
         <p className="text-[13px] text-body">오늘({data.today}) 감수 요청 <b className="text-ink-900">{data.todayUsed} / {data.limits.dailyMax}</b> · 요청권은 가입 + 서로 다른 날 {data.limits.visitDays}번 방문 {data.limits.enabled ? "" : "· 지금 받기 중지"} {data.store === "memory" ? "· 메모리 저장(시험)" : ""}</p>
       </div>
-      <p className="mt-2 rounded-md bg-bg-alt px-3 py-2 text-[12.5px] text-body">이번 달({month}) 감수 요청 <b className="text-ink-900">{mine.length}건</b> · 복채 답 {answered.length}건(보냄 {paid.length} · 마음만 {answered.length - paid.length}) · 받은 복채 <b className="text-ink-900">{won(paidSum)}</b>{paid.length > 0 && paidSuggest > 0 ? ` · 제안 대비 ${Math.round((paidSum / paidSuggest) * 100)}%` : ""} <span className="text-[11.5px]">(「보냈다고 알림」 포함 — 입금은 통장에서 확인)</span></p>
+      <p className="mt-2 rounded-md bg-bg-alt px-3 py-2 text-[12.5px] text-body">이번 달({month}) 감수 요청 <b className="text-ink-900">{mine.length}건</b> · 복채 답 {answered.length}건(보냄 {paid.length} · 마음만 {answered.length - paid.length}) · 받은 복채 <b className="text-ink-900">{won(paidSum)}</b>{paid.length > 0 && paidSuggest > 0 ? ` · 제안 대비 ${Math.round((paidSum / paidSuggest) * 100)}%` : ""} <span className="text-[11.5px]">(「보냈다고 알림」 포함 — 입금은 통장에서 확인)</span>
+        <span className="ml-2 inline-flex flex-wrap gap-1 align-middle">
+          <button className={btn} onClick={() => downloadTips(month)}>이번 달 복채 내역(CSV)</button>
+          <button className={btn} onClick={() => downloadTips(prevMonth)}>지난달({prevMonth})</button>
+        </span></p>
       {msg && <p className="mt-3 break-all rounded-md bg-indigo-50 px-3 py-2 text-[13px] text-indigo-700">{msg}</p>}
 
       <section className="mt-6">
-        <h2 className="text-[16px] font-bold text-ink-900">감수 요청 장부 <span className="text-[12.5px] font-normal text-body">최근 60일 · {data.requests.length}건</span></h2>
-        <p className="mt-1 text-[12.5px] text-body">새해운 상세본(NY-)의 초안·감수·승인은 「2027 새해운」에서, 입문 리포트(CS-)는 「상담 신청 내역」에서 합니다. 복채를 받으면 여기서 「복채 확인」을 눌러 주세요.</p>
+        <h2 className="text-[16px] font-bold text-ink-900">감수 요청 장부 <span className="text-[12.5px] font-normal text-body">최근 100일 · {data.requests.length}건</span></h2>
+        <p className="mt-1 text-[12.5px] text-body">새해운 상세본(NY-)의 초안·감수·승인은 「2027 새해운」에서, 입문 리포트(CS-)는 「상담 신청 내역」에서 합니다. 복채를 받으면 여기서 「복채 확인」을 눌러 주세요(새해운 상세본은 「2027 새해운」의 입금 확인과 서로 맞춰집니다). 고객이 알리지 않고 보낸 복채는 「복채 직접 기록」으로 적습니다.</p>
         <div className="mt-2 overflow-x-auto rounded-lg border border-border bg-white">
           <table className="w-full min-w-[720px] text-left text-[13px]">
             <thead className="bg-bg-alt text-[12px] text-body"><tr><th className="px-3 py-2">받은 때</th><th className="px-3 py-2">접수번호</th><th className="px-3 py-2">리포트</th><th className="px-3 py-2">회원</th><th className="px-3 py-2">복채</th><th className="px-3 py-2">처리</th></tr></thead>
@@ -102,7 +120,16 @@ export default function AdminHubPage() {
                   <td className="px-3 py-2">
                     <div className="flex flex-wrap gap-1 no-underline">
                       {r.tip_state === "claimed" && <button className={btn} onClick={() => void send("PATCH", { action: "request", id: r.id, to: "confirm_tip" }, "복채를 확인으로 바꿨습니다.")}>복채 확인</button>}
-                      {(r.tip_state === "claimed" || r.tip_state === "zero") && <button className={btn} onClick={() => void send("PATCH", { action: "request", id: r.id, to: "reset_tip" }, "복채 기록을 처음으로 돌렸습니다.")}>되돌리기</button>}
+                      {(r.tip_state === "claimed" || r.tip_state === "zero" || r.tip_state === "confirmed") && <button className={btn} onClick={() => void send("PATCH", { action: "request", id: r.id, to: "reset_tip" }, "복채 기록을 처음으로 돌렸습니다.")}>되돌리기</button>}
+                      {r.status === "open" && (r.tip_state === "none" || r.tip_state === "zero") && rec?.id !== r.id && <button className={btn} onClick={() => setRec({ id: r.id, amount: "", payer: r.name ?? "" })}>복채 직접 기록</button>}
+                      {rec?.id === r.id && (
+                        <span className="flex flex-wrap items-center gap-1">
+                          <input value={rec.amount} onChange={(e) => setRec({ ...rec, amount: e.target.value.replace(/[^\d]/g, "") })} inputMode="numeric" placeholder="금액" aria-label="받은 복채 금액" className={`${input} w-20`} />
+                          <input value={rec.payer} onChange={(e) => setRec({ ...rec, payer: e.target.value })} maxLength={20} placeholder="보낸 분" aria-label="보낸 분" className={`${input} w-20`} />
+                          <button className={`${btn} border-indigo-300 text-indigo-700`} disabled={!Number(rec.amount)} onClick={() => { const v = rec; setRec(null); void send("PATCH", { action: "record_tip", id: v.id, amount: Number(v.amount), payer: v.payer }, "받은 복채를 기록했습니다."); }}>받음 기록</button>
+                          <button className={btn} onClick={() => setRec(null)}>닫기</button>
+                        </span>
+                      )}
                       {r.status !== "open" ? <button className={btn} onClick={() => void send("PATCH", { action: "request", id: r.id, to: "reopen" }, "요청을 되살렸습니다.")}>되살리기</button>
                         : askCancel === r.id ? <><button className={`${btn} border-red-300 text-red-700`} onClick={() => { setAskCancel(null); void send("PATCH", { action: "request", id: r.id, to: "cancel" }, "요청을 취소했습니다. 하루·한 달 한도에서 빠졌습니다."); }}>취소 확정</button><button className={btn} onClick={() => setAskCancel(null)}>그대로</button></>
                         : <button className={btn} onClick={() => setAskCancel(r.id)}>요청 취소</button>}

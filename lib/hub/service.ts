@@ -201,7 +201,7 @@ export async function tipInfo(refNo: string): Promise<{ refNo: string; kind: Rev
 }
 
 /* ── 관리 화면 ── */
-export async function adminOverview(days = 60) {
+export async function adminOverview(days = 100) {   // 지난달 복채 내역을 다음 달 결산 때까지 내려받을 수 있게 넉넉히
   const today = kstDay();
   const since = kstDay(new Date(Date.now() - days * 86400_000));
   const [members, invites, requests, todayUsed] = await Promise.all([listMembers(), listInvites(), listRequests(since), countRequestsOn(today)]);
@@ -218,6 +218,19 @@ export async function adminCreateInvite(label: string, tier: "acq" | "regular", 
     code, label: clip(label, 40) || null, tier: tier === "regular" ? "regular" : "acq", max_uses: Math.min(500, Math.max(1, Math.floor(maxUses) || 1)), used: 0,
     created_at: new Date().toISOString(), expires_at: days > 0 ? new Date(Date.now() + days * 86400_000).toISOString() : null,
   });
+}
+/** 주문 화면(「2027 새해운」)에서 입금을 확인하거나 미입금으로 돌렸을 때 — 장부의 복채 상태를 같이 맞춘다(한 곳에서만 눌러도 되게) */
+export async function syncTipFromOrder(refNo: string, to: "confirmed" | "none"): Promise<void> {
+  const r = await requestByRef(refNo);
+  if (!r) return;
+  if (to === "confirmed") { if (r.tip_state === "claimed") await updateRequest(r.id, { tip_state: "confirmed" }); }
+  else if (r.tip_state !== "none") await updateRequest(r.id, { tip_state: "none", tip_amount: null, tip_payer: null, tip_at: null });
+}
+/** 고객이 「보냈어요」를 누르지 않고 보낸 복채(카톡 송금 · 현금 등)를 소장님이 직접 적는다 — 바로 「확인」 상태가 된다 */
+export async function adminRecordTip(id: string, amount: unknown, payer: unknown): Promise<HubRequest> {
+  const n = Math.floor(Number(amount));
+  if (!Number.isFinite(n) || n <= 0 || n > TIP_MAX) throw new HubError("금액을 확인해 주세요.");
+  return updateRequest(id, { tip_state: "confirmed", tip_amount: n, tip_payer: clip(payer, 20) || null, tip_at: new Date().toISOString() });
 }
 export async function adminSetRequest(id: string, action: "confirm_tip" | "reset_tip" | "cancel" | "reopen"): Promise<HubRequest> {
   if (action === "confirm_tip") return updateRequest(id, { tip_state: "confirmed" });
