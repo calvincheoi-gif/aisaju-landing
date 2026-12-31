@@ -1632,7 +1632,7 @@ fr: {
 (["en", "ja", "zh", "fr"] as const).forEach((l) => Object.assign(I18N[l], NAV_I18N[l]));
 
 /* 새 단장 이벤트 띠 — 문구는 지금 실제로 받을 수 있는 것만 적는다(감수 리포트 후불 복채는 2단계에 더한다) */
-const OPEN_RIBBON_HTML = `<a class="oprib" href="${OPEN_EVENT.guideHref}"><img src="/newyear/2027/sheep-mini.png" alt="" width="22" height="22"><span class="oprib-tx" data-i="opRib"><b>2027 붉은 양의 해 · AI사주랩 새 단장</b><span>AI 새해운 한 장, 카톡 채널 친구는 무료</span></span><span class="oprib-go" data-i="opRibGo">보기 ›</span></a>`;
+const OPEN_RIBBON_HTML = `<a class="oprib" href="${OPEN_EVENT.guideHref}"><img src="/newyear/2027/sheep-mini.png" alt="" width="22" height="22"><span class="oprib-tx" data-i="opRib"><b>2027 붉은 양의 해 · AI사주랩 새 단장</b><span>AI는 무료 · 리포트는 먼저 받고 복채 자율</span></span><span class="oprib-go" data-i="opRibGo">보기 ›</span></a>`;
 
 const HTML = String.raw`
 <div class="shell">
@@ -1911,10 +1911,11 @@ const HTML = String.raw`
     <div class="consult">
       <div class="ct" data-i="ctT">👨‍🏫 전문가 1:1 상담</div>
       <div class="cs" data-i="ctS">경영지도사 최형철 · 30년 경력이 직접 해석합니다</div>
-      <!-- 2026-10-28 가격 정책: 9,900원은 '입문 리포트'의 기본가(기간·취소선 없음). 재이용·깊은 상담은 Special·Premium으로 안내 -->
-      <div class="introline" data-i="introLine">처음 만나는 AI사주랩 · <b>입문 리포트 9,900원</b> · 더 깊은 상담은 Special·Premium으로</div>
+      <!-- 2026-10-28 가격 정책: 9,900원은 '입문 리포트'의 기본가(기간·취소선 없음). 재이용·깊은 상담은 Special·Premium으로 안내
+           2026-12-31 2단계: 입문 리포트는 후불 — 회원이 먼저 받고 복채는 자율(제안 9,900원). 한국어 화면만 바꾼다(다른 언어는 선불 그대로) -->
+      <div class="introline" data-i="introLine"><b>입문 리포트는 먼저 받고, 복채는 자율</b> · 깊은 상담은 Special·Premium</div>
       <div class="cbtns">
-        <button class="cb cb-open cb-wide" data-go="consult" data-from="svc_open" data-ev="open_price_click" data-q="mode=simple&item=reportOnly"><span class="b1" data-i="cbO1">개인 종합 리포트 10~20장 · 9,900원</span><span class="b2" data-i="cbO2">전문가가 직접 감수 · 궁금한 점은 카카오톡 Q&amp;A 환영</span></button>
+        <button class="cb cb-open cb-wide" data-go="consult" data-from="svc_open" data-ev="open_price_click" data-q="mode=simple&item=reportOnly"><span class="b1" data-i="cbO1">개인 종합 리포트 10~20장 · 후불</span><span class="b2" data-i="cbO2">소장 감수 · 먼저 받고, 복채는 자율(제안 9,900원)</span></button>
         <button class="cb cb-quick" data-go="consult" data-from="svc_quick" data-q="mode=simple&item=reportPlusCall"><span class="b1" data-i="cbQ1">Special · 50,000원</span><span class="b2" data-i="cbQ2">리포트 + 전화·톡 상담</span></button>
         <button class="cb cb-deep" data-go="consult" data-from="svc_deep" data-q="mode=simple&item=reportPlusMeeting"><span class="b1" data-i="cbD1">Premium · 100,000원</span><span class="b2" data-i="cbD2">리포트 + 대면 상담 60분</span></button>
         <button class="cb cb-visit cb-wide" data-go="consult" data-from="svc_visit" data-q="mode=detail&naming=140000"><span class="b1" data-i="cbV1">방문 상담 · 140,000원</span><span class="b2" data-i="cbV2">고객 근처로 찾아갑니다 · 서울·수도권 · 디테일 신청에서 선택</span></button>

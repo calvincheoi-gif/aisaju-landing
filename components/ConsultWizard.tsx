@@ -15,6 +15,9 @@ import {
 } from "@/lib/pricing";
 import { formatPrice } from "@/lib/i18n";
 import { useT } from "./LanguageProvider";
+import ReviewGate from "@/components/hub/ReviewGate";
+import { useHub } from "@/lib/hub/client";
+import { REVIEW_KINDS } from "@/lib/hub/policy";
 
 /**
  * 상담 신청 4갈래 위저드: (일반 | 단골) x (간편 | 디테일)
@@ -22,6 +25,9 @@ import { useT } from "./LanguageProvider";
  * 가격은 /api/pricing 에서 불러오며, 관리자가 /admin/pricing 에서 수정한 값이
  * 반영됩니다. Supabase 연동 전이거나 요청 실패 시 lib/pricing.ts의 기본값을 사용합니다.
  * 신청 접수는 별도 백엔드/DB가 아직 없어 mailto로 연구소에 전달하는 임시 방식도 함께 사용합니다.
+ *
+ * 2026-12-31~ 간편 신청의 「리포트만」(입문 리포트)은 후불이다 — 회원의 감수 요청권으로 신청하고,
+ * 복채는 받아 본 뒤 마음 가는 만큼. 자격·하루 한도는 서버(/api/consult → lib/hub)가 본다. 상담이 붙은 상품은 예전 그대로.
  */
 
 const inputClass =
@@ -222,6 +228,7 @@ export default function ConsultWizard() {
 
   // 간편 버전
   const [selectedPackage, setSelectedPackage] = useState<string>(simplePackages[0]?.key ?? "");
+  const [gateError, setGateError] = useState<string | null>(null);
 
   useEffect(() => {
     if (simplePackages.length > 0 && !simplePackages.some((p) => p.key === selectedPackage)) {
@@ -303,6 +310,10 @@ export default function ConsultWizard() {
     }
   }, [birthYear, birthMonthNum, birthDayNum, birthHour, birthMinute, birthTimeUnknown, calendarType, isLeapMonth]);
 
+  /* 후불(감수 요청권) 대상인가 — 간편 신청의 리포트만. 가입·안내 문구가 한국어뿐이라 한국어 화면에서만 후불로 받는다
+     (다른 언어 화면은 예전처럼 선불 — 서버도 payMode 표시가 없으면 선불로 받는다) */
+  const afterPay = mode === "simple" && selectedPackage === "reportOnly" && lang === "ko";
+  const hub = useHub();
   const total = useMemo(() => {
     if (!customerType) return 0;
     if (mode === "simple") {
@@ -408,7 +419,7 @@ export default function ConsultWizard() {
       `${t.consultWizard.birthDateLabel}: ${birthSummary}`,
       `${t.consultWizard.contactLabel}: ${contact}`,
       `${itemLines.join(", ")}`,
-      `${t.consultWizard.totalLabel}: ${fmt(total)}`,
+      afterPay ? `결제: 후불 — 복채는 받아 본 뒤 자율 (제안 ${fmt(total)})` : `${t.consultWizard.totalLabel}: ${fmt(total)}`,
       "",
       ...(isGunghap
         ? [
@@ -441,10 +452,21 @@ export default function ConsultWizard() {
           partnerRelation: isGunghap ? partnerRel : undefined,
           gunghapConsent: isGunghap ? gunghapAgree : undefined,
           estimatedPrice: total,
+          refNo: ref,
+          payMode: afterPay ? "after" : undefined,
           ...readTracking(),
         }),
       });
       const result = await res.json();
+      /* 후불 입문 리포트: 서버가 받지 않았으면(가입 전 · 도장 부족 · 오늘 마감 · 저장 실패) 장부에 없는 요청이 된다 —
+         완료 화면으로 넘기지 않고, 사유를 보여 주며 신청서에 머문다 */
+      if (afterPay && (!res.ok || !result.saved)) {
+        clearTimeout(timeoutId);
+        setGateError(result.error || result.message || "지금은 감수 요청을 받지 못했습니다. 잠시 뒤 다시 눌러 주세요.");
+        void hub.refresh();
+        return;
+      }
+      setGateError(null);
       setSaveNotice(result.saved ? null : result.message || result.error || null);
     } catch (e) {
       setSaveNotice(
@@ -460,7 +482,7 @@ export default function ConsultWizard() {
     setStep("done");
 
     const mailtoHref = `mailto:${siteConfig.contactEmail}?subject=${encodeURIComponent(
-      `[상담 신청] ${name}님 - ${typeLabel}/${modeLabel}`
+      `${afterPay ? "[감수 요청·후불]" : "[상담 신청]"} ${name}님 - ${typeLabel}/${modeLabel}`
     )}&body=${encodeURIComponent(summary)}`;
     window.open(mailtoHref, "_blank");
   }
@@ -543,14 +565,14 @@ export default function ConsultWizard() {
     return (
       <div className="mx-auto max-w-xl">
         <div className="card">
-          <p className="text-[18px] font-semibold text-ink-900">{t.consultWizard.doneTitle}</p>
+          <p className="text-[18px] font-semibold text-ink-900">{afterPay ? "감수 요청이 접수되었습니다" : t.consultWizard.doneTitle}</p>
           {saveNotice && <p className="mt-2 text-[13px] font-medium text-indigo-600">{saveNotice}</p>}
 
           {/* 접수번호 — 입금 확인 시 대조용 */}
           <div className="mt-4 rounded-md border border-indigo-200 bg-indigo-50/60 px-4 py-3">
             <p className="text-[12px] font-semibold text-indigo-700">{t.consultWizard.payRefNo}</p>
             <p className="mt-0.5 text-[19px] font-bold tracking-wide text-ink-900">{refNo}</p>
-            <p className="mt-1 text-[11.5px] text-body">{t.consultWizard.payRefNoHint}</p>
+            <p className="mt-1 text-[11.5px] text-body">{afterPay ? "리포트 전달과 복채 안내에 쓰이니 그대로 보관해 주세요." : t.consultWizard.payRefNoHint}</p>
 
             {/* 카톡 대화창 열기 — 접수번호를 미리 복사해 두어 고객은 붙여넣기·전송만 하면 된다.
                 이 대화창이 이후 입금 확인·Q&A·리포트 전달의 한 자리가 된다. */}
@@ -569,7 +591,7 @@ export default function ConsultWizard() {
               {t.consultWizard.kakaoSendBtn}
             </button>
             <p className="mt-1.5 text-[11.5px] leading-relaxed text-body">
-              {kakaoCopied ? t.consultWizard.kakaoSendCopied : t.consultWizard.kakaoSendHint}
+              {kakaoCopied ? t.consultWizard.kakaoSendCopied : afterPay ? "누르면 접수번호가 복사되고 대화창이 열립니다. 붙여넣어 보내 주세요 — 리포트가 준비되면 이 대화창으로 보내 드립니다." : t.consultWizard.kakaoSendHint}
             </p>
           </div>
 
@@ -594,8 +616,25 @@ export default function ConsultWizard() {
           </button>
         </div>
 
+        {/* ── 후불 입문 리포트: 결제 안내 대신 복채 안내 (2026-12-31~) ── */}
+        {afterPay && (
+          <div className="card mt-4 border-2 border-[#F2C94C] bg-[#FFFBEA]">
+            <p className="text-[18px] font-semibold text-ink-900">결제는 없습니다</p>
+            <p className="mt-2 break-keep text-[13.5px] leading-relaxed text-ink-700">
+              최형철 소장이 직접 감수해 {REVIEW_KINDS["cs:reportOnly"].lead}에 카카오톡으로 보내 드립니다. 받아 보시고 도움이 되셨다면 <b>복채를 마음 가는 만큼</b> 보내 주세요.
+              제안 복채는 {fmt(total)}이고, 0원도 괜찮습니다.
+            </p>
+            <ol className="mt-3 space-y-1.5 text-[13px] leading-relaxed text-ink-700">
+              <li>1. 위 노란 버튼으로 <b>접수번호를 카카오톡 채널에 보내</b> 둡니다.</li>
+              <li>2. 리포트가 준비되면 같은 대화창으로 받습니다.</li>
+              <li>3. 받아 본 뒤 <a href={`/bokchae?ref=${refNo}`} className="font-semibold text-indigo-600 underline">복채 보내기</a>에서 금액을 정해 보냅니다.</li>
+            </ol>
+            <p className="mt-3 text-[12px] text-body">먼저 낸 돈이 없으므로 환불 절차도 없습니다. 요청을 거두시려면 접수번호를 채널로 보내 주세요.</p>
+          </div>
+        )}
+
         {/* ── 결제 안내 ── */}
-        <div className="card mt-4">
+        <div className={`card mt-4 ${afterPay ? "hidden" : ""}`}>
           <p className="text-[18px] font-semibold text-ink-900">{t.consultWizard.payTitle}</p>
 
           <div className="mt-3 flex items-baseline justify-between border-b border-line pb-3">
@@ -736,9 +775,17 @@ export default function ConsultWizard() {
                   <p className="mt-0.5 text-[12px] text-body">{pkg.desc}</p>
                 </div>
               </div>
-              <p className="shrink-0 text-[14px] font-semibold text-ink-900">
-                {fmt(applyMemberDiscount(pkg.price, customerType!, memberDiscountRate))}
-              </p>
+              {pkg.key === "reportOnly" && lang === "ko" ? (
+                /* 입문 리포트는 후불 — 금액은 「제안 복채」로만 보인다 (2026-12-31~) */
+                <p className="shrink-0 text-right text-[13.5px] font-semibold leading-tight text-ink-900">
+                  후불 · 복채 자율
+                  <span className="mt-0.5 block text-[11.5px] font-medium text-body">제안 {fmt(applyMemberDiscount(pkg.price, customerType!, memberDiscountRate))}</span>
+                </p>
+              ) : (
+                <p className="shrink-0 text-[14px] font-semibold text-ink-900">
+                  {fmt(applyMemberDiscount(pkg.price, customerType!, memberDiscountRate))}
+                </p>
+              )}
             </label>
           ))}
         </div>
@@ -795,7 +842,7 @@ export default function ConsultWizard() {
       )}
 
       <div className="flex items-center justify-between rounded-md bg-ink-900 px-4 py-3 text-white">
-        <span className="text-[13px]">{t.consultWizard.totalLabel}</span>
+        <span className="text-[13px]">{afterPay ? "제안 복채 · 받아 본 뒤 자율" : t.consultWizard.totalLabel}</span>
         <span className="text-[18px] font-bold">{fmt(total)}</span>
       </div>
       {customerType === "member" && (
@@ -1001,8 +1048,18 @@ export default function ConsultWizard() {
         />
       </div>
 
-      <button type="submit" className="btn-primary w-full justify-center">
-        {t.consultWizard.submitBtn}
+      {afterPay && (
+        <div className="space-y-2">
+          <ReviewGate from="consult">
+            <p className="break-keep rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] leading-relaxed text-emerald-900">
+              감수 요청권으로 신청합니다. <b>결제는 없습니다</b> — 리포트를 받아 보신 뒤 복채를 마음 가는 만큼 보내 주세요(제안 {fmt(total)}, 0원도 괜찮습니다).
+            </p>
+          </ReviewGate>
+          {gateError && <p role="alert" className="break-keep rounded-md bg-red-50 px-4 py-3 text-[13px] font-semibold text-red-700">{gateError}</p>}
+        </div>
+      )}
+      <button type="submit" disabled={afterPay && !hub.state?.canRequest} className="btn-primary w-full justify-center disabled:cursor-not-allowed disabled:opacity-50">
+        {afterPay ? (hub.state?.canRequest ? "감수 요청하기 · 복채는 받아 본 뒤" : "회원 가입과 방문 도장이 필요합니다") : t.consultWizard.submitBtn}
       </button>
     </form>
   );

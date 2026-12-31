@@ -44,6 +44,14 @@ export async function getByToken(token: string): Promise<OrderRow | null> {
   return (data as OrderRow | null) ?? null;
 }
 
+export async function getByRef(refNo: string): Promise<OrderRow | null> {
+  const client = db();
+  if (!client) return [...mem().values()].find((o) => o.ref_no === refNo) ?? null;
+  const { data, error } = await client.from(TABLE).select("*").eq("ref_no", refNo).maybeSingle();
+  if (error) throw new StoreError(error.message);
+  return (data as OrderRow | null) ?? null;
+}
+
 export async function getById(id: string): Promise<OrderRow | null> {
   const client = db();
   if (!client) return mem().get(id) ?? null;

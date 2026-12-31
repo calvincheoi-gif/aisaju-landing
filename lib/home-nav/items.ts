@@ -10,7 +10,7 @@
 
 /** 누르면 가는 곳 — 실제 주소·이동 방식은 client.ts 의 OUT · IN 표에 있다 */
 export type NavTo =
-  | "today" | "ohaeng" | "q" | "match" | "learn" | "ask" | "me"        /* 다른 화면으로 */
+  | "today" | "ohaeng" | "q" | "match" | "learn" | "ask" | "me" | "hub" /* 다른 화면으로 */
   | "price" | "samples" | "gunghap" | "naming" | "reviews"              /* 홈 안에서 그 구간으로 */
   | "kakao" | "chadd";                                                  /* 카카오톡 새 창 */
 
@@ -34,7 +34,7 @@ export const QUICK: QuickItem[] = [
   { to: "q",      icon: "🧭", key: "qkWorry",  ko: "내 고민 찾기",   tag: "free", tagKey: "qtWorry",  tagKo: "{n}가지 · 30초" },
   { to: "match",  icon: "🤝", key: "qkMatch",  ko: "친구·연인 궁합", tag: "free", tagKey: "tagFree",  tagKo: "무료" },
   { to: "learn",  icon: "📖", key: "qkLearn",  ko: "읽을거리",       tag: "week", tagKey: "qtLearn",  tagKo: "매주 새 글" },
-  { to: "price",  icon: "📄", key: "qkPrice",  ko: "리포트·상담",    tag: "pay",  tagKey: "qtPrice",  tagKo: "9,900원부터" },
+  { to: "price",  icon: "📄", key: "qkPrice",  ko: "리포트·상담",    tag: "pay",  tagKey: "qtPrice",  tagKo: "후불·복채 자율" },
 ];
 
 /** 6칸 아래 글자 링크 — 유료 상품 상세로 바로 가는 길 */
@@ -55,7 +55,7 @@ export const MENU: MenuGroup[] = [
     { to: "learn",  icon: "📖", key: "qkLearn",  ko: "읽을거리",       noteKey: "qtLearn",  noteKo: "매주 새 글" },
   ] },
   { key: "nsG2", ko: "리포트 · 상담", items: [
-    { to: "price",   icon: "📄", key: "nsPrice",  ko: "개인 종합 리포트",   noteKey: "qtPrice",   noteKo: "9,900원부터" },
+    { to: "price",   icon: "📄", key: "nsPrice",  ko: "개인 종합 리포트",   noteKey: "qtPrice",   noteKo: "먼저 받고 복채는 자율" },
     { to: "samples", icon: "🔎", key: "nsSample", ko: "리포트 샘플",        noteKey: "nsSampleN", noteKo: "한 장도 빼지 않고" },
     { to: "gunghap", icon: "💞", key: "sv6n",     ko: "궁합 리포트",        noteKey: "fgP",       noteKo: "100,000원" },
     { to: "naming",  icon: "✍️", key: "nsNaming", ko: "작명 3종 세트",      noteKey: "tagNm",     noteKo: "20만원부터" },
@@ -63,6 +63,7 @@ export const MENU: MenuGroup[] = [
     { to: "kakao",   icon: "💬", key: "nsKakao",  ko: "카톡으로 물어보기",  noteKo: "1:1" },
   ] },
   { key: "nsG3", ko: "나 · 소식", items: [
+    { to: "hub",   icon: "🎫", key: "nsHub", ko: "회원 · 내 현황", noteKey: "nsHubN", noteKo: "도장 · 감수 요청권" },
     { to: "me",    icon: "👤", key: "nsMe", ko: "마이페이지",     noteKey: "nsMeN", noteKo: "내 오행 결과" },
     { to: "chadd", icon: "🔔", key: "nsCh", ko: "카톡 채널 추가", noteKey: "nsChN", noteKo: "주 2회 읽을거리" },
   ] },

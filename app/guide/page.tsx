@@ -5,6 +5,9 @@ import Footer from "@/components/Footer";
 import { OG_IMAGES } from "@/lib/og";
 import { openEventOn } from "@/lib/event/open";
 import { MEMBER_FREE_PER_DEVICE } from "@/lib/newyear/member-offer";
+import { HUB_DEFAULT, REVIEW_KINDS } from "@/lib/hub/policy";
+
+const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 import { siteConfig } from "@/lib/site-config";
 
 /* 새 단장 안내 칸(#open)은 이벤트 기간에만 보인다 — 하루에 한 번은 다시 그려 기간이 끝나면 내려가게 한다 */
@@ -48,6 +51,14 @@ const FAQ = [
     a: "신청 후 3일 이내에 카카오톡으로 보내 드립니다. 상담이 포함된 상품은 리포트를 먼저 읽어보신 뒤 편한 시간에 진행합니다.",
   },
   {
+    q: "복채는 꼭 내야 하나요?",
+    a: "아닙니다. 소장 감수 리포트는 먼저 받아 보시고, 도움이 된 만큼 보내 주시면 됩니다. 제안 복채는 기준일 뿐이고 0원도 괜찮습니다. 전화·대면 상담은 정해진 비용이 있습니다.",
+  },
+  {
+    q: "회원 가입은 왜 필요한가요?",
+    a: `소장이 직접 감수하는 리포트는 하루에 볼 수 있는 수가 정해져 있어(하루 ${HUB_DEFAULT.dailyMax}건), 다시 찾아 주시는 분께 먼저 엽니다. 이름과 연락처만 적으면 되고 비밀번호·인증 문자는 없습니다. 가입한 날을 포함해 서로 다른 날 ${HUB_DEFAULT.visitDays}번 오시면 감수 요청권이 열리고, 탈퇴는 「내 현황」에서 바로 할 수 있습니다.`,
+  },
+  {
     q: "궁합은 상대방 동의가 필요한가요?",
     a: "법적으로 필요한 것은 아니지만, 상대의 명식은 상대의 것입니다. 저희는 이 리포트를 상대를 판단하거나 설득하는 근거로 쓰지 않기를 권합니다.",
   },
@@ -89,9 +100,9 @@ const PRODUCTS = [
   },
   {
     t: "개인 종합 리포트 10~20장",
-    p: "9,900원",
-    d: "여덟 글자와 10년 단위 대운까지. 전문가가 직접 감수합니다.",
-    href: "/consult",
+    p: "후불 · 복채 자율",
+    d: `여덟 글자와 10년 단위 대운까지. 소장이 직접 감수합니다. 회원은 먼저 받아 보고, 복채는 마음 가는 만큼(제안 ${won(REVIEW_KINDS["cs:reportOnly"].suggest)}).`,
+    href: "/consult?mode=simple&item=reportOnly&utm=guide",
     best: true,
   },
   {
@@ -151,11 +162,13 @@ export default function GuidePage() {
             <ul className="mt-3 space-y-2 text-[14px] leading-relaxed text-ink-900">
               <li className="break-keep"><b>누구나 무료</b> — 오늘의 기운 · 주역 새해 카드 · 오행 진단 · 읽을거리 · 무료 1문 1답(하루 3명)</li>
               <li className="break-keep"><b>카톡 채널 친구 무료</b> — 토정비결·사주명리 {"한\u00A0장"} 요약(가족·친구 {MEMBER_FREE_PER_DEVICE}장까지) · AI 오행 해설(PDF·배경화면)</li>
-              <li className="break-keep"><b>소장 감수 리포트 · 상담</b> — 최형철 소장이 직접 봅니다. 감수 리포트는 「먼저 받고, 복채는 마음 가는 만큼」으로 곧 바꿉니다.</li>
+              <li className="break-keep"><b>회원 — 소장 감수 리포트는 먼저 받고, 복채는 마음 가는 만큼</b> — 이름·연락처로 가입하고 다른 날 한 번 더 오시면 감수 요청권이 열립니다(하루 {HUB_DEFAULT.dailyMax}건 선착순). 받아 보신 뒤 도움이 된 만큼만, 0원도 괜찮습니다.</li>
+              <li className="break-keep"><b>상담</b> — 전화·대면 상담은 예전처럼 따로 신청합니다.</li>
             </ul>
             <div className="mt-4 flex flex-wrap gap-2">
               <a href={siteConfig.channels.kakaoChannelAdd} target="_blank" rel="noopener" data-from="guide_open" className="rounded-pill bg-[#FEE500] px-4 py-2.5 text-[13.5px] font-extrabold text-[#191919]">카톡 채널 추가</a>
               <a href="/2027?utm=guide_open" className="rounded-pill bg-[#12224A] px-4 py-2.5 text-[13.5px] font-extrabold text-white">2027 새해운 받기</a>
+              <a href="/me?utm=guide_open" className="rounded-pill border border-[#12224A] bg-white px-4 py-2.5 text-[13.5px] font-extrabold text-[#12224A]">회원 가입 · 내 현황</a>
             </div>
           </section>
         )}

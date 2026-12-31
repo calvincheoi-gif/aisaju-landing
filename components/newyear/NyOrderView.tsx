@@ -12,6 +12,7 @@ import { siteConfig } from "@/lib/site-config";
 import NyPages, { saveFiles, type NyPagesHandle } from "./NyPages";
 import NyPrice from "./NyPrice";
 import NySaveSheet from "./NySaveSheet";
+import TipBox from "@/components/hub/TipBox";
 import { inAppKind, openExternal, withSaveHint, type InAppKind } from "@/lib/newyear/inapp";
 
 /**
@@ -311,11 +312,13 @@ export default function NyOrderView({ token }: { token: string }) {
       {/* 상세본: 입금 신고 뒤 기다리는 동안 */}
       {(p.review || (o.status === "awaiting_payment" && o.paymentStatus === "claimed")) && o.status !== "ready" && !needPay && o.status !== "cancelled" && (
         <div className="mt-4 rounded-2xl border border-[#DCE7F8] bg-white px-4 py-4">
-          <p className="break-keep text-[13.5px] leading-relaxed text-[#334155]">카카오톡 채널로 접수번호를 보내 두시면, 같은 대화창에서 입금 확인과 전달 안내를 받으실 수 있습니다.</p>
+          <p className="break-keep text-[13.5px] leading-relaxed text-[#334155]">{p.pay === "after" ? "카카오톡 채널로 접수번호를 보내 두시면, 리포트가 준비됐을 때 같은 대화창으로 알려 드립니다." : "카카오톡 채널로 접수번호를 보내 두시면, 같은 대화창에서 입금 확인과 전달 안내를 받으실 수 있습니다."}</p>
           <div className="mt-2.5 rounded-xl bg-[#F7FAFF] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[#334155]">
             <p>접수번호 <b className="text-[#12224A]">{o.refNo}</b></p>
             {o.paidClaimedAt && <p>송금 완료 누른 시각 <b className="text-[#12224A]">{kst(o.paidClaimedAt)}</b></p>}
-            <p className="mt-1 break-keep text-[11.5px] text-[#64748B]">결과를 받기 전 취소·환불 문의도 이 접수번호와 송금 일시로 하시면 됩니다. 결과물의 발급번호(AJ-)는 필요하지 않습니다. <a href="/legal/#t3-ny" target="_blank" className="font-semibold text-[#3B6CF5] underline">환불 기준</a></p>
+            {p.pay === "after"
+              ? <p className="mt-1 break-keep text-[11.5px] text-[#64748B]">먼저 낸 돈이 없으므로 환불 절차도 없습니다. 요청을 거두시려면 이 접수번호를 카카오톡 채널로 보내 주세요.</p>
+              : <p className="mt-1 break-keep text-[11.5px] text-[#64748B]">결과를 받기 전 취소·환불 문의도 이 접수번호와 송금 일시로 하시면 됩니다. 결과물의 발급번호(AJ-)는 필요하지 않습니다. <a href="/legal/#t3-ny" target="_blank" className="font-semibold text-[#3B6CF5] underline">환불 기준</a></p>}
           </div>
           <button type="button" onClick={() => { copy(`접수번호 ${o.refNo} · ${o.name ?? ""}${o.paidClaimedAt ? ` · 송금 ${kst(o.paidClaimedAt)}` : ""}`, "접수번호를 복사했습니다. 카카오톡 대화창에 붙여 넣어 보내 주세요."); window.open(siteConfig.channels.kakaoIntake, "_blank", "noopener"); }} className="mt-3 block w-full rounded-xl bg-[#FEE500] px-4 py-3 text-[14.5px] font-extrabold text-[#3C1E1E]">카카오톡으로 접수번호 보내기</button>
           <button type="button" onClick={() => copy(url, "이 화면의 주소를 복사했습니다. 이 주소로 다시 들어오면 진행 상황과 결과를 볼 수 있습니다.")} className="mt-2 block w-full rounded-xl border border-[#DCE7F8] px-4 py-3 text-[14px] font-bold text-[#12224A]">이 화면 주소 복사</button>
@@ -344,6 +347,8 @@ export default function NyOrderView({ token }: { token: string }) {
           </div>
           {p.kind === "card" && <p className="mt-3 break-keep text-center text-[12.5px] leading-relaxed text-[#64748B]">사진첩에서 전체 화면으로 보거나 배경화면으로 써 보세요. 기기마다 시계·위젯 위치가 달라 화면 맞춤이 필요할 수 있습니다.</p>}
           {over.length > 0 && <p className="mt-2 text-center text-[11.5px] text-[#94A3B8]">일부 문장은 칸에 맞춰 글자를 줄였습니다.</p>}
+          {/* 후불 상세본(2026-12-31~): 받아 본 뒤에야 나오는 복채 칸 — 금액 자율, 0원도 된다 (components/hub/TipBox.tsx) */}
+          {p.pay === "after" && <TipBox refNo={o.refNo} suggest={p.price} defaultPayer={o.name} />}
           {/* 벤치마킹 반영(2026-11-24): 결과 뒤에는 「나누기」와 「가족·친구 것도」를 바로 잇는다. 공유는 개인 결과가 아니라 이벤트 주소만 보낸다 */}
           <div className="mt-5 grid grid-cols-2 gap-2">
             <button type="button" onClick={() => void shareEvent()} className="rounded-2xl bg-[#FEE500] px-3 py-3.5 text-[13.5px] font-extrabold text-[#191919]">새해운 이벤트 공유하기</button>

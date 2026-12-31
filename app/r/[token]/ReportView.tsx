@@ -7,7 +7,7 @@ import AskReport, { type AskReportProps } from "@/components/AskReport";
  * 고객용 리포트 화면 — 폰 폭에 맞춰 540px 리포트를 비율 축소해 보여 주고, 인쇄(PDF 저장) 시에는
  * A4 폭에 맞춰 키운다. 카드(.rpt-card)는 페이지 사이에서 잘리지 않는다.
  *   · 상단 「PDF 저장」: 브라우저 인쇄 창을 열고 대상 「PDF로 저장」을 고르면 글자가 벡터인 PDF 파일이 내려간다
- *   · 하단: 후속 상담(1문 1답 9,900원 / 개인종합) · 카톡 채널 · 후기 남기기 — 모두 utm=report 로 추적
+ *   · 하단: 후속(소장 감수 리포트 요청 — 후불 / 개인종합+상담) · 카톡 채널 · 후기 남기기 — 모두 utm=report 로 추적
  *   · ?print=1 로 열면 글꼴이 준비되는 대로 인쇄 창을 자동으로 띄운다 (관리자가 PDF 뽑을 때)
  */
 const CTA = {
@@ -124,7 +124,7 @@ export default function ReportView(props: AskReportProps & { autoPrint?: boolean
         <h3>더 묻고 싶은 것이 있다면</h3>
         <p>이 답은 질문 하나에 대한 <b>1~3매 Key 리포트</b>입니다. 이어지는 질문이나 전체 명식 풀이는 아래에서 받으실 수 있습니다.</p>
         <div className="rv-grid">
-          <a className="rv-a1" href={CTA.ask}>1문 1답 더 묻기<small>9,900원 · 24시간 안 답</small></a>
+          <a className="rv-a1" href={CTA.ask}>소장 감수 리포트 요청<small>먼저 받고 · 복채는 자율</small></a>
           <a className="rv-a2" href={CTA.full}>개인종합 10~20장<small>리포트 + 전화·톡 상담</small></a>
           <a className="rv-a3" href={CTA.kakao} target="_blank" rel="noopener">카톡으로 궁금한 점<small>AI사주랩 채널</small></a>
           <a className="rv-a4" href={CTA.review}>후기 한 줄 남기기<small>다음 상담 50% 할인</small></a>

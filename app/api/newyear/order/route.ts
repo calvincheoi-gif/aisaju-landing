@@ -21,7 +21,9 @@ export async function POST(req: Request) {
     /* 운영 도메인(aisajulab.com)이 아니면 미리보기로 보고 시즌 전 시험 신청을 허용한다 */
     const host = (req.headers.get("x-forwarded-host") || req.headers.get("host") || "").toLowerCase();
     const preview = !isProdHost(host);
-    const o = await createOrder(String(body.product || ""), (body.input ?? {}) as never, { utm: body.utm, referrer: body.referrer, deviceCode: body.deviceCode, preview });
+    /* 후불 상세본(감수 요청권)은 회원 쿠키로 자격을 본다 — 서버만 읽는 쿠키라 브라우저 스크립트가 흉내 낼 수 없다 */
+    const hubToken = ((req.headers.get("cookie") || "").match(/(?:^|; )aj_hub=([0-9a-f]{32,64})/) || [])[1] ?? null;
+    const o = await createOrder(String(body.product || ""), (body.input ?? {}) as never, { utm: body.utm, referrer: body.referrer, deviceCode: body.deviceCode, preview, hubToken });
     return NextResponse.json({ ok: true, token: o.share_token, refNo: o.ref_no, order: toPublic(o) }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     if (e instanceof InputError) return NextResponse.json({ ok: false, error: e.message }, { status: 400 });

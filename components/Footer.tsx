@@ -4,7 +4,7 @@ import { siteConfig } from "@/lib/site-config";
 import { useT } from "./LanguageProvider";
 
 export default function Footer() {
-  const { t } = useT();
+  const { t, lang } = useT();
 
   return (
     <footer className="border-t border-border">
@@ -16,6 +16,13 @@ export default function Footer() {
         </p>
         <p className="text-[13px] text-body">
           {siteConfig.org} · {siteConfig.orgTagline}
+        </p>
+        {/* 어디서든 닿는 세 곳 — 회원(내 현황)은 한국어 화면에서만 (2026-12-31 2단계) */}
+        <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[12.5px] text-body">
+          <a href="/guide" className="hover:text-indigo-600">{lang === "ko" ? "이용 안내" : "Guide"}</a>
+          {lang === "ko" && <><span aria-hidden className="text-body/40">·</span><a href="/me" className="hover:text-indigo-600">회원 · 내 현황</a></>}
+          <span aria-hidden className="text-body/40">·</span>
+          <a href="/legal/" className="hover:text-indigo-600">{lang === "ko" ? "약관 · 개인정보" : "Terms · Privacy"}</a>
         </p>
         <p className="text-[12px] text-body/70">
           © {new Date().getFullYear()} {siteConfig.org}. {t.footer.rights}

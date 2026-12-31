@@ -6,12 +6,14 @@
  *   free    결제 없음 — 신청 즉시 생성
  *   claim   송금 후 「입금 완료」 → 관리자가 입금 확인하면 그때 바로 생성(2026-11-26~, NY_AUTO_ON_CLAIM=1이면 옛 방식: 누르면 바로 생성)
  *           memberFree 가 붙은 상품은 멤버(카톡 채널 친구)에게 무료로 바로 만든다(2026-12-31~). 990원 송금 길도 그대로 남아 있다.
- *   confirm 소장님이 입금을 확인한 뒤 초안 → 감수 → 승인 후 전달
+ *   confirm 소장님이 입금을 확인한 뒤 초안 → 감수 → 승인 후 전달 (2026-12-31까지 상세본이 쓰던 방식 — 지금은 쓰는 상품이 없다)
+ *   after   먼저 받고 복채는 나중에(자율) — 회원이 감수 요청권으로 신청 → 초안 → 감수 → 전달 → 받아 본 뒤 복채 (2026-12-31~ 상세본 2종)
+ *           이때 price 는 받는 값이 아니라 「제안 복채」다. 자격·하루 한도·복채 기록은 lib/hub/ 가 맡는다.
  */
 import type { TemplateKey } from "./render/spec";
 
 export type ProductKey = TemplateKey;
-export type PayMode = "free" | "claim" | "confirm";
+export type PayMode = "free" | "claim" | "confirm" | "after";
 export type Need = "question" | "birth" | "time" | "gender" | "name" | "contact" | "place" | "concern";
 
 export interface Product {
@@ -61,13 +63,13 @@ export const PRODUCTS: Product[] = [
   },
   {
     key: "tojeong-detail", no: "④", family: "tojeong", name: "토정비결 상세본", tagline: "총운 · 상반기 · 하반기 · 인사이트",
-    price: 2990, format: "A4 세로 4쪽 · PDF", pages: 4, kind: "detail", pay: "confirm", review: true,
+    price: 2990, format: "A4 세로 4쪽 · PDF", pages: 4, kind: "detail", pay: "after", review: true,
     needs: ["name", "birth", "contact"],
     points: ["총운과 한 해의 큰 흐름", "음력 12개월 흐름·해석·실천", "선택 기준과 첫 실천"],
   },
   {
     key: "saju-premium", no: "⑤", family: "saju", name: "사주명리 2027 새해운 프리미엄", tagline: "명식 · 대운과 세운 · 분야별 · 12개월 · 실행",
-    price: 19900, format: "16:9 가로 15쪽 · PDF", pages: 15, kind: "detail", pay: "confirm", review: true,
+    price: 19900, format: "16:9 가로 15쪽 · PDF", pages: 15, kind: "detail", pay: "after", review: true,
     needs: ["name", "birth", "time", "gender", "place", "contact", "concern"],
     points: ["명식 여덟 글자와 오행의 균형", "대운 속 2026·2027·2028", "일·재물·관계·생활 + 12개월 + 실행 계획"],
   },
