@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { OPEN_EVENT } from "@/lib/event/open";
 import { wordsBlockHtml, WORDS_CSS, mountDailyWords, type DailyWord } from "@/lib/daily-words";
 import { talkBlockHtml, TALK_CSS, mountTalk, type TalkItem } from "@/lib/talk";
 import { quickBlockHtml, navSheetHtml, NAV_CSS, NAV_I18N, mountHomeNav } from "@/lib/home-nav";
@@ -37,6 +38,17 @@ body{
 }
 
 /* ── 상단바 ── */
+/* 새 단장 이벤트 띠(2026-12-31~ · lib/event/open.ts) — 홈 맨 위 한 줄. 은은하게 숨 쉬는 것은 오른쪽 「보기」 하나뿐 */
+.oprib{display:flex;align-items:center;gap:7px;padding:7px var(--pad);text-decoration:none;white-space:nowrap;overflow:hidden;
+  background:linear-gradient(90deg,#8A171C 0%,#B4262B 52%,#8A171C 100%);color:#FFF1D2;font-size:12.5px;font-weight:700;letter-spacing:-.03em;line-height:1.2}
+.oprib img{width:22px;height:22px;flex:none;object-fit:contain;border-radius:50%;background:radial-gradient(circle,rgba(255,246,230,.95) 0%,rgba(255,236,210,.7) 52%,rgba(255,236,210,0) 72%)}
+.oprib-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.oprib-tx b,.oprib-tx span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oprib-tx b{color:#FFE28A;font-weight:900;font-size:12.5px}
+.oprib-tx span{font-size:12px;font-weight:600;color:#FFF1D2}
+.oprib-go{flex:none;padding:4px 10px;border-radius:99px;background:#FFE28A;color:#6E0F14;font-size:11px;font-weight:900;animation:opribPulse 2.6s ease-in-out infinite}
+@keyframes opribPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,226,138,0);transform:scale(1)}50%{box-shadow:0 0 0 5px rgba(255,226,138,.26);transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.oprib-go{animation:none}}
 .topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;
   padding:10px var(--pad);background:rgba(255,255,255,.93);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:baseline;gap:5px;font-weight:800;font-size:17px;letter-spacing:-.04em;color:var(--navy)}
@@ -949,6 +961,7 @@ en: {
  navNaming:"Naming",
  secResult:"FREE ELEMENT CHECK · RESULT",
  brand:'AI<span>sajuLab</span>.com', brandSub:'AI × Myeongnihak',
+ opRib:'<b>2027, Year of the Red Sheep · All new</b><span>AI New Year reading — free for channel friends</span>', opRibGo:'See ›',
  voc:'AIsajuLab.com listens to every piece of customer feedback and keeps refining its analysis and report quality, so that your satisfaction and your quality of life keep improving.',
  voc2:'AIsajuLab.com listens to every piece of customer feedback and keeps refining its analysis and report quality, so that your satisfaction and your quality of life keep improving.',
  bdgFree:"First 3 a day · free",
@@ -1130,6 +1143,7 @@ ja: {
  navNaming:"命名",
  secResult:"無料 五行性格診断 RESULT",
  brand:'AI<span>四柱ラボ</span>.com', brandSub:'AI × 命理学',
+ opRib:'<b>2027 赤い羊の年 · リニューアル</b><span>AI新年運、チャンネルの友だちは無料</span>', opRibGo:'見る ›',
  voc:'AIsajuLab.com は、お客様の声と継続的な分析、レポートの品質改善を通じて、ご満足と暮らしの質の向上に力を尽くしてまいります。',
  voc2:'AIsajuLab.com は、お客様の声と継続的な分析、レポートの品質改善を通じて、ご満足と暮らしの質の向上に力を尽くしてまいります。',
  bdgFree:"毎日先着3名 無料",
@@ -1311,6 +1325,7 @@ zh: {
  navNaming:"取名",
  secResult:"免费五行性格测试 RESULT",
  brand:'AI<span>四柱Lab</span>.com', brandSub:'AI × 命理学',
+ opRib:'<b>2027 红羊年 · 全新改版</b><span>AI 新年运势，频道好友免费</span>', opRibGo:'查看 ›',
  voc:'AIsajuLab.com 将始终倾听客户的声音，持续改进分析与报告质量，努力提升您的满意度与生活品质。',
  voc2:'AIsajuLab.com 将始终倾听客户的声音，持续改进分析与报告质量，努力提升您的满意度与生活品质。',
  bdgFree:"每日前3名 免费",
@@ -1492,6 +1507,7 @@ fr: {
  navNaming:"Nomination",
  secResult:"DIAGNOSTIC GRATUIT · RÉSULTAT",
  brand:'AI<span>sajuLab</span>.com', brandSub:'IA × Myeongnihak (命理学)',
+ opRib:"<b>2027, année du Mouton rouge · Nouveau</b><span>Lecture IA offerte aux amis de la chaîne</span>", opRibGo:'Voir ›',
  voc:"AIsajuLab.com écoute chaque retour de ses clients et continue d'affiner ses analyses et la qualité de ses rapports, pour votre satisfaction et votre qualité de vie.",
  voc2:"AIsajuLab.com écoute chaque retour de ses clients et continue d'affiner ses analyses et la qualité de ses rapports, pour votre satisfaction et votre qualité de vie.",
  bdgFree:"3 premiers par jour · gratuit",
@@ -1615,9 +1631,12 @@ fr: {
 /* v7 — 바로가기 6칸·전체 메뉴 문구는 lib/home-nav 가 갖고 있다. 홈 사전에 합쳐 두면 applyLang 이 한 번에 바꾼다 */
 (["en", "ja", "zh", "fr"] as const).forEach((l) => Object.assign(I18N[l], NAV_I18N[l]));
 
+/* 새 단장 이벤트 띠 — 문구는 지금 실제로 받을 수 있는 것만 적는다(감수 리포트 후불 복채는 2단계에 더한다) */
+const OPEN_RIBBON_HTML = `<a class="oprib" href="${OPEN_EVENT.guideHref}"><img src="/newyear/2027/sheep-mini.png" alt="" width="22" height="22"><span class="oprib-tx" data-i="opRib"><b>2027 붉은 양의 해 · AI사주랩 새 단장</b><span>AI 새해운 한 장, 카톡 채널 친구는 무료</span></span><span class="oprib-go" data-i="opRibGo">보기 ›</span></a>`;
+
 const HTML = String.raw`
 <div class="shell">
-
+<!--OPEN_RIBBON-->
   <div class="topbar">
     <div class="brand"><span class="bn" data-i="brand">AI<span>사주랩</span>.com</span> <small data-i="brandSub">AI × 명리학</small></div>
     <div class="util">
@@ -2312,8 +2331,9 @@ function reviewsBlockHtml(reviews?: HomeReview[] | null) {
 }
 
 export default function HomeV6(
-  { learn, reviews, ohaengLinks, words, topics, talk }:
-  { learn?: HomeLearn | null; reviews?: HomeReview[] | null; ohaengLinks?: Record<string, string | null> | null; words?: DailyWord[] | null; topics?: HomeTopicItem[] | null; talk?: TalkItem[] | null }
+  { learn, reviews, ohaengLinks, words, topics, talk, openEvent }:
+  { learn?: HomeLearn | null; reviews?: HomeReview[] | null; ohaengLinks?: Record<string, string | null> | null; words?: DailyWord[] | null; topics?: HomeTopicItem[] | null; talk?: TalkItem[] | null;
+    /** 새 단장 이벤트 띠를 보일지 — 날짜 판단은 서버(app/page.tsx)가 해서 넘긴다(서버·브라우저가 같은 화면을 그리도록) */ openEvent?: boolean }
 ) {
   useEffect(() => {
     /* 봇·미리보기 크롤러는 세지 않는다 (2026-09-22) */
@@ -3408,6 +3428,7 @@ export default function HomeV6(
           __html: HTML
             /* 촌철활인이 있으면 상단 VOC 문구는 숨겨 두고(한국어 외 언어에서 다시 보임) 그 자리에 한마디를 넣는다 */
             .replace('<div class="voc top" data-i="voc">', words && words.length ? '<div class="voc top" data-i="voc" hidden>' : '<div class="voc top" data-i="voc">')
+            .replace("<!--OPEN_RIBBON-->", openEvent ? OPEN_RIBBON_HTML : "")
             .replace("<!--WORDS_SLOT-->", wordsBlockHtml(words))
             .replace("<!--TOPICS_SLOT-->", topicsBlockHtml(topics))
             .replace("<!--TALK_SLOT-->", talkBlockHtml(talk))
