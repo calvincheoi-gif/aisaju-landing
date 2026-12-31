@@ -14,8 +14,8 @@ export function generateStaticParams() {
 export function generateMetadata({ params }: { params: { product: string } }) {
   const p = getProduct(params.product);
   if (!p) return {};
-  /* 검색·공유 미리보기의 값 표기 — 한 장 2종은 「멤버 무료」(2026-12-31~) */
-  const price = isMemberFreeProduct(p) ? MEMBER_LABEL : won(p.price);
+  /* 검색·공유 미리보기의 값 표기 — 한 장 2종은 「멤버 무료」, 소장 감수 상세본 2종은 「후불 · 복채 자율」(2026-12-31~) */
+  const price = isMemberFreeProduct(p) ? MEMBER_LABEL : p.pay === "after" ? "후불 · 복채 자율" : won(p.price);
   return {
     title: `${p.name} · ${price} | AI사주랩.com`,
     description: `2027 정미년 새해운 — ${p.name}. ${p.tagline}. ${p.format}.`,

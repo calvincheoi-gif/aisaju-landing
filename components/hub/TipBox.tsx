@@ -53,7 +53,7 @@ export default function TipBox({ refNo, suggest, defaultPayer }: { refNo: string
       <div className={shell}>
         <p className="text-[15px] font-extrabold text-[#12224A]">고맙습니다. 복채 {won(paid ?? 0)} {st === "confirmed" ? "잘 받았습니다" : "보내셨다고 전했습니다"}</p>
         <p className="mt-1.5 break-keep text-[13px] leading-relaxed text-[#475569]">궁금한 점이 남았다면 접수번호와 함께 카카오톡 채널로 물어 주세요. 후기 한 줄도 큰 힘이 됩니다.</p>
-        <a href="/cases?utm=tip" className="mt-3 inline-block rounded-full bg-[#12224A] px-4 py-2.5 text-[13.5px] font-extrabold text-white">후기 한 줄 남기기</a>
+        <a href="/?utm=tip_review#rv-list" className="mt-3 inline-block rounded-full bg-[#12224A] px-4 py-2.5 text-[13.5px] font-extrabold text-white">후기 한 줄 남기기</a>
       </div>
     );
   if (st === "zero")
@@ -62,7 +62,7 @@ export default function TipBox({ refNo, suggest, defaultPayer }: { refNo: string
         <p className="text-[15px] font-extrabold text-[#12224A]">마음 고맙게 받았습니다</p>
         <p className="mt-1.5 break-keep text-[13px] leading-relaxed text-[#475569]">복채는 언제든 마음이 움직일 때 보내 주셔도 됩니다. 후기 한 줄을 남겨 주시면 다음 분께 큰 도움이 됩니다.</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <a href="/cases?utm=tip" className="rounded-full bg-[#12224A] px-4 py-2.5 text-[13.5px] font-extrabold text-white">후기 한 줄 남기기</a>
+          <a href="/?utm=tip_review#rv-list" className="rounded-full bg-[#12224A] px-4 py-2.5 text-[13.5px] font-extrabold text-white">후기 한 줄 남기기</a>
           <button type="button" onClick={() => setSt("none")} className="rounded-full border border-[#E7D9A6] bg-white px-4 py-2.5 text-[13.5px] font-bold text-[#12224A]">복채 보내기</button>
         </div>
       </div>

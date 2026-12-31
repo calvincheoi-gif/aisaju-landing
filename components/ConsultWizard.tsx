@@ -314,6 +314,14 @@ export default function ConsultWizard() {
      (다른 언어 화면은 예전처럼 선불 — 서버도 payMode 표시가 없으면 선불로 받는다) */
   const afterPay = mode === "simple" && selectedPackage === "reportOnly" && lang === "ko";
   const hub = useHub();
+  /* 후불 신청 단추의 문구 — 낼 수 있으면 요청, 아니면 왜 아직인지 */
+  const afterLabel = hub.loading ? "회원 상태를 확인하고 있습니다…"
+    : hub.state?.canRequest ? "감수 요청하기 · 복채는 받아 본 뒤"
+    : hub.state?.reason === "visit" ? "다른 날 한 번 더 오시면 요청할 수 있습니다"
+    : hub.state?.reason === "today" ? "오늘 감수 요청은 마감됐습니다"
+    : hub.state?.reason === "month" ? "이번 달 감수 요청을 모두 쓰셨습니다"
+    : hub.state?.reason === "off" ? "지금은 감수 요청을 받지 않습니다"
+    : "회원 가입 뒤 요청할 수 있습니다";
   const total = useMemo(() => {
     if (!customerType) return 0;
     if (mode === "simple") {
@@ -1059,7 +1067,7 @@ export default function ConsultWizard() {
         </div>
       )}
       <button type="submit" disabled={afterPay && !hub.state?.canRequest} className="btn-primary w-full justify-center disabled:cursor-not-allowed disabled:opacity-50">
-        {afterPay ? (hub.state?.canRequest ? "감수 요청하기 · 복채는 받아 본 뒤" : "회원 가입과 방문 도장이 필요합니다") : t.consultWizard.submitBtn}
+        {afterPay ? afterLabel : t.consultWizard.submitBtn}
       </button>
     </form>
   );

@@ -26,6 +26,13 @@ function db() {
 }
 const now = () => new Date().toISOString();
 const fail = (m: string): never => { throw new HubStoreError(m); };
+/** 수를 세는 조회의 결과. 값 없이 돌아오면(표가 아직 없을 때 머리글 조회는 오류 없이 빈 값이 온다) 0으로 넘기지 않고 오류로 본다 —
+    하루·한 달 한도가 조용히 풀리는 일을 막는다 */
+const counted = (count: number | null, error: { message: string } | null): number => {
+  if (error) fail(error.message);
+  if (typeof count !== "number") fail("수를 세지 못했습니다(표를 확인하세요).");
+  return count as number;
+};
 
 /* ── 회원 ── */
 export async function memberByToken(tokenHash: string): Promise<HubMember | null> {
@@ -100,8 +107,7 @@ export async function countMembersSince(iso: string): Promise<number> {
   const c = db();
   if (!c) return [...mem().members.values()].filter((m) => m.created_at >= iso).length;
   const { count, error } = await c.from("hub_members").select("id", { count: "exact", head: true }).gte("created_at", iso);
-  if (error) fail(error.message);
-  return count ?? 0;
+  return counted(count, error);
 }
 export async function listMembers(limit = 300): Promise<HubMember[]> {
   const c = db();
@@ -179,16 +185,14 @@ export async function countRequestsOn(day: string): Promise<number> {
   const c = db();
   if (!c) return [...mem().requests.values()].filter((r) => r.day_kst === day && r.status !== "cancelled").length;
   const { count, error } = await c.from("hub_review_requests").select("id", { count: "exact", head: true }).eq("day_kst", day).neq("status", "cancelled");
-  if (error) fail(error.message);
-  return count ?? 0;
+  return counted(count, error);
 }
 /** 그 회원이 그날 이후 낸 감수 요청 수(한 달 한도 확인용) */
 export async function countMemberRequestsSince(memberId: string, sinceDay: string): Promise<number> {
   const c = db();
   if (!c) return [...mem().requests.values()].filter((r) => r.member_id === memberId && r.day_kst >= sinceDay && r.status !== "cancelled").length;
   const { count, error } = await c.from("hub_review_requests").select("id", { count: "exact", head: true }).eq("member_id", memberId).gte("day_kst", sinceDay).neq("status", "cancelled");
-  if (error) fail(error.message);
-  return count ?? 0;
+  return counted(count, error);
 }
 export async function listRequests(sinceDay: string): Promise<HubRequest[]> {
   const c = db();
