@@ -93,9 +93,9 @@ export interface JoinInput { name?: string; phone?: string; agree?: boolean; inv
 /** 가입 — 돌려주는 token 을 쿠키에 심는다 */
 export async function join(input: JoinInput, token?: string | null): Promise<{ state: HubState; token: string; isNew: boolean; inviteApplied: boolean }> {
   const name = clip(input.name, 20), phone = normPhone(input.phone);
-  if ([...name].length < 2) throw new HubError("이름을 두 글자 이상 적어 주세요.");
-  if (!phone) throw new HubError("휴대폰 번호를 확인해 주세요. 예: 010-1234-5678 (해외 번호는 +국가번호부터)");
-  if (!input.agree) throw new HubError("개인정보 수집·이용에 동의해 주세요.");
+  if ([...name].length < 2) throw new HubError("이름을 두 글자 이상 적어 주세요.", 400, "name_short");
+  if (!phone) throw new HubError("휴대폰 번호를 확인해 주세요. 예: 010-1234-5678 (해외 번호는 +국가번호부터)", 400, "phone");
+  if (!input.agree) throw new HubError("개인정보 수집·이용에 동의해 주세요.", 400, "agree");
   const today = kstDay();
   const invited = await inviteTier(input.invite);
   let m = await memberByPhone(phone);

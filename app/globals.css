@@ -24,6 +24,13 @@
   p, li, dd, blockquote, textarea {
     text-wrap: pretty;
   }
+  /* 일본어·중국어로 표시한 칸(회원·복채·감수 요청 안내 — 칸에 lang 을 직접 단 곳)은 글자 단위로 줄을 넘긴다 (2026-12-31).
+     두 언어는 띄어쓰기가 없어, 위의 keep-all 이면 한 문장이 한 낱말처럼 굳어 좁은 칸 밖으로 넘친다.
+     <html lang> 은 대상이 아니다 — 홈은 자체 규칙이 있다. */
+  body [lang="ja"], body [lang="ja"] *, body [lang="zh"], body [lang="zh"] * {
+    word-break: normal;
+    overflow-wrap: anywhere;
+  }
 }
 
 @layer components {

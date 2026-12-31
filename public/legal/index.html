@@ -22,6 +22,11 @@ body{margin:0;background:#F4F8FD;color:var(--ink2);
 .tabs button{flex:1;padding:13px 4px;border:0;background:none;font-family:inherit;
   font-size:13.4px;font-weight:800;color:var(--ink3);cursor:pointer;border-bottom:2.5px solid transparent}
 .tabs button.on{color:var(--blue);border-bottom-color:var(--blue)}
+/* 프랑스어는 탭 이름과 표 머리글이 길어 좁은 화면에서 쪽 전체가 옆으로 밀렸다 — 탭 줄만 옆으로 넘기고, 표 머리글은 줄을 바꾼다 (2026-12-31) */
+html:lang(fr) .tabs{overflow-x:auto;-webkit-overflow-scrolling:touch}
+html:lang(fr) .tabs button{flex:none;padding:13px 11px;white-space:nowrap}
+html:lang(fr) th{white-space:normal}
+html:lang(fr) th,html:lang(fr) td{-webkit-hyphens:auto;hyphens:auto;overflow-wrap:anywhere}
 .wrap{max-width:760px;margin:0 auto;padding:18px var(--pad) 60px}
 section{display:none}
 section.on{display:block}
@@ -436,7 +441,7 @@ t2:`<div class="box blue">
 <dt>Email</dt><dd>calvincheoi@gmail.com</dd>
 </dl></div>
 <p>For advice on privacy infringement you may contact the Korea Internet &amp; Security Agency privacy centre (privacy.kisa.or.kr, 118) or the Personal Information Dispute Mediation Committee (kopico.go.kr, 1833-6972).</p>
-<p class="upd">Effective: 16 August 2026</p>`,
+<p class="upd">Effective: 16 August 2026 · Last revised: 31 December 2026 (membership added)</p>`,
 
 t3:`<div class="box warn">
 <p><b>The AI in-depth report Premium (990 KRW) is digital content.</b></p>
@@ -472,7 +477,15 @@ t3:`<div class="box warn">
 </ul>
 <h2>5. Paid consultations</h2>
 <p>Consultations are handled by reservation date. Cancellation before the consultation begins is refunded in full; once it has begun, the amount for the part already delivered is deducted.</p>
-<p class="upd">Effective: 16 August 2026</p>`,
+<h2 id="bokchae-en">6. Expert-reviewed starter report (pay after, voluntary amount)</h2>
+<p>The personal full report (starter report) reviewed by the expert is provided on a <b>receive first, pay what you feel</b> basis.</p>
+<ul>
+<li><b>Eligibility</b> — a member who signed up with a name and mobile number can request it once they have visited on 2 different days (immediately, if they joined through an invitation link from the expert). Requests are accepted <b>first come, first served, 4 a day</b>, with a monthly limit per member.</li>
+<li><b>Amount</b> — nothing is charged when you request. The amount shown is a <b>suggested amount</b>, not an obligation. After receiving the report you may send any amount by KakaoPay transfer or bank transfer; sending nothing (0) carries no disadvantage.</li>
+<li><b>Withdrawing a request</b> — nothing is paid in advance, so there is no refund process. To withdraw, send your reference number (CS-…) to our KakaoTalk channel.</li>
+<li><b>Amounts sent by mistake</b> — if you sent a wrong or duplicate amount, send the reference number and the time of transfer to our KakaoTalk channel; we return it within 3 business days after verification.</li>
+</ul>
+<p class="upd">Effective: 16 August 2026 · Last revised: 31 December 2026 (pay-after starter report)</p>`,
 
 t4:`<h2>Business information</h2>
 <div class="biz"><dl>
@@ -614,7 +627,7 @@ t2:`<div class="box blue">
 <dt>メール</dt><dd>calvincheoi@gmail.com</dd>
 </dl></div>
 <p>個人情報の侵害に関するご相談は、個人情報侵害申告センター(privacy.kisa.or.kr、118)、個人情報紛争調停委員会(kopico.go.kr、1833-6972)へお問い合わせいただけます。</p>
-<p class="upd">施行日: 2026年8月16日</p>`,
+<p class="upd">施行日: 2026年8月16日 · 最終改定: 2026年12月31日(会員登録の項目を追加)</p>`,
 
 t3:`<div class="box warn">
 <p><b>AI詳細レポート プレミアム(990ウォン)はデジタルコンテンツです。</b></p>
@@ -650,7 +663,15 @@ t3:`<div class="box warn">
 </ul>
 <h2>5. 有料相談</h2>
 <p>相談は予約日を基準に処理します。相談開始前の取消しは全額返金し、相談が開始された後は、進行した部分の代金を差し引いて返金します。</p>
-<p class="upd">施行日: 2026年8月16日</p>`,
+<h2 id="bokchae-ja">6. 専門家監修の入門レポート(後払い・お気持ち)</h2>
+<p>専門家が直接監修する個人総合レポート(入門レポート)は、<b>先にお受け取りいただき、お気持ちは後からご自由に</b>お送りいただく方式で提供します。</p>
+<ul>
+<li><b>お申込みの条件</b> — お名前と携帯番号で登録した会員の方が、別々の日に2回ご来訪いただくと依頼できます(専門家からの招待リンクで登録された場合は、すぐにご利用いただけます)。依頼は<b>1日4件・先着順</b>で、会員お一人あたりの月間件数に上限があります。</li>
+<li><b>金額</b> — お申込みの際にお支払いはありません。画面に表示される金額は<b>目安</b>であり、義務ではありません。受け取った後、ご希望の金額をカカオペイ送金または銀行振込でお送りください。お送りにならなくても(0)不利益はありません。</li>
+<li><b>依頼の取下げ</b> — 事前にお支払いいただいた金額がないため、返金手続きはありません。取り下げる場合は、受付番号(CS-…)をカカオトークチャンネルへお送りください。</li>
+<li><b>誤って送金された場合</b> — 金額の誤りや重複送金の場合は、受付番号と送金日時をカカオトークチャンネルへお送りください。確認のうえ3営業日以内にお返しします。</li>
+</ul>
+<p class="upd">施行日: 2026年8月16日 · 最終改定: 2026年12月31日(入門レポートの後払いを反映)</p>`,
 
 t4:`<h2>事業者情報</h2>
 <div class="biz"><dl>
@@ -794,7 +815,7 @@ t2:`<div class="box blue">
 <dt>邮箱</dt><dd>calvincheoi@gmail.com</dd>
 </dl></div>
 <p>关于个人信息侵害的咨询，可联系个人信息侵害举报中心(privacy.kisa.or.kr，118)、个人信息纠纷调解委员会(kopico.go.kr，1833-6972)。</p>
-<p class="upd">施行日: 2026年8月16日</p>`,
+<p class="upd">施行日: 2026年8月16日 · 最近修订: 2026年12月31日(新增会员注册项目)</p>`,
 
 t3:`<div class="box warn">
 <p><b>AI 深度报告高级版(990 韩元)属于数字内容。</b></p>
@@ -830,7 +851,15 @@ t3:`<div class="box warn">
 </ul>
 <h2>5. 付费咨询</h2>
 <p>咨询按预约日期处理。咨询开始前取消的全额退款；咨询开始后，扣除已进行部分的费用后退还。</p>
-<p class="upd">施行日: 2026年8月16日</p>`,
+<h2 id="bokchae-zh">6. 专家审核的入门报告(后付 · 酬金随心)</h2>
+<p>由专家亲自审核的个人综合报告(入门报告)，采用<b>先收到报告、之后酬金随心</b>的方式提供。</p>
+<ul>
+<li><b>申请条件</b> — 以姓名和手机号注册的会员，在不同的2天到访后即可申请(通过专家发送的邀请链接注册的，可立即申请)。申请<b>每天4份，先到先得</b>，每位会员每月可申请的次数有上限。</li>
+<li><b>金额</b> — 申请时无需付款。页面上显示的金额为<b>建议金额</b>，并非义务。收到报告后，可通过 KakaoPay 转账或银行转账支付任意金额；不支付(0)也不会有任何不利。</li>
+<li><b>撤回申请</b> — 由于没有预付款，因此没有退款流程。如需撤回，请将受理编号(CS-…)发送至 KakaoTalk 频道。</li>
+<li><b>误付的款项</b> — 金额有误或重复转账时，请将受理编号和转账时间发送至 KakaoTalk 频道，核实后将于3个工作日内退还。</li>
+</ul>
+<p class="upd">施行日: 2026年8月16日 · 最近修订: 2026年12月31日(入门报告改为后付)</p>`,
 
 t4:`<h2>企业信息</h2>
 <div class="biz"><dl>
@@ -972,7 +1001,7 @@ t2:`<div class="box blue">
 <dt>E-mail</dt><dd>calvincheoi@gmail.com</dd>
 </dl></div>
 <p>Pour toute question relative à une atteinte à la vie privée, vous pouvez contacter le centre de signalement de la KISA (privacy.kisa.or.kr, 118) ou la Commission de médiation des litiges relatifs aux données personnelles (kopico.go.kr, 1833-6972).</p>
-<p class="upd">Entrée en vigueur : 16 août 2026</p>`,
+<p class="upd">Entrée en vigueur : 16 août 2026 · Dernière révision : 31 décembre 2026 (ajout de l'inscription des membres)</p>`,
 
 t3:`<div class="box warn">
 <p><b>Le rapport IA approfondi Premium (990 KRW) est un contenu numérique.</b></p>
@@ -1008,7 +1037,15 @@ t3:`<div class="box warn">
 </ul>
 <h2>5. Consultations payantes</h2>
 <p>Les consultations sont traitées à la date de réservation. Une annulation avant le début de la consultation est intégralement remboursée ; une fois commencée, le montant correspondant à la partie déjà réalisée est déduit.</p>
-<p class="upd">Entrée en vigueur : 16 août 2026</p>`,
+<h2 id="bokchae-fr">6. Rapport d'entrée relu par l'expert (paiement après, montant libre)</h2>
+<p>Le rapport complet personnel (rapport d'entrée) relu par l'expert est fourni selon le principe <b>« recevez d'abord, donnez ensuite ce que vous voulez »</b>.</p>
+<ul>
+<li><b>Conditions</b> — un membre inscrit avec son nom et son numéro de mobile peut en faire la demande après être venu 2 jours différents (immédiatement s'il s'est inscrit par un lien d'invitation de l'expert). Les demandes sont acceptées <b>par ordre d'arrivée, 4 par jour</b>, avec une limite mensuelle par membre.</li>
+<li><b>Montant</b> — rien n'est facturé lors de la demande. Le montant affiché est un <b>montant suggéré</b>, sans obligation. Après réception du rapport, vous pouvez envoyer le montant de votre choix par transfert KakaoPay ou virement bancaire ; ne rien envoyer (0) n'entraîne aucun désavantage.</li>
+<li><b>Retrait d'une demande</b> — rien n'étant payé d'avance, il n'y a pas de procédure de remboursement. Pour retirer une demande, envoyez votre numéro de référence (CS-…) à notre chaîne KakaoTalk.</li>
+<li><b>Montant envoyé par erreur</b> — en cas de montant erroné ou de double envoi, communiquez le numéro de référence et l'heure du transfert à notre chaîne KakaoTalk ; nous le restituons sous 3 jours ouvrés après vérification.</li>
+</ul>
+<p class="upd">Entrée en vigueur : 16 août 2026 · Dernière révision : 31 décembre 2026 (rapport d'entrée payable après réception)</p>`,
 
 t4:`<h2>Informations légales</h2>
 <div class="biz"><dl>

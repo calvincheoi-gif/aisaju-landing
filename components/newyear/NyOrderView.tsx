@@ -348,7 +348,7 @@ export default function NyOrderView({ token }: { token: string }) {
           {p.kind === "card" && <p className="mt-3 break-keep text-center text-[12.5px] leading-relaxed text-[#64748B]">사진첩에서 전체 화면으로 보거나 배경화면으로 써 보세요. 기기마다 시계·위젯 위치가 달라 화면 맞춤이 필요할 수 있습니다.</p>}
           {over.length > 0 && <p className="mt-2 text-center text-[11.5px] text-[#94A3B8]">일부 문장은 칸에 맞춰 글자를 줄였습니다.</p>}
           {/* 후불 상세본(2026-12-31~): 받아 본 뒤에야 나오는 복채 칸 — 금액 자율, 0원도 된다 (components/hub/TipBox.tsx) */}
-          {p.pay === "after" && <TipBox refNo={o.refNo} suggest={p.price} defaultPayer={o.name} />}
+          {p.pay === "after" && <TipBox refNo={o.refNo} suggest={p.price} defaultPayer={o.name} lang="ko" />}
           {/* 벤치마킹 반영(2026-11-24): 결과 뒤에는 「나누기」와 「가족·친구 것도」를 바로 잇는다. 공유는 개인 결과가 아니라 이벤트 주소만 보낸다 */}
           <div className="mt-5 grid grid-cols-2 gap-2">
             <button type="button" onClick={() => void shareEvent()} className="rounded-2xl bg-[#FEE500] px-3 py-3.5 text-[13.5px] font-extrabold text-[#191919]">새해운 이벤트 공유하기</button>
