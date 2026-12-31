@@ -8,7 +8,8 @@
  * 990원은 없어지지 않는다 — 채널을 추가하지 않은 분, 같은 상품을 한 번 더 받는 분의 값으로 남는다.
  *
  * 이 파일(과 환경변수)만 고치면 되는 것
- *   · 무료로 여는 횟수 — 한 기기에서 상품마다 몇 번   → NY_MEMBER_FREE_PER_DEVICE (기본 1)
+ *   · 무료로 여는 장수 — 한 기기에서 상품마다 몇 장   → MEMBER_FREE_PER_DEVICE (기본 5 · 가족·친구 것까지, 2026-12-31 소장님 결정)
+ *       화면·이용 안내의 「5장」 문구가 이 값을 그대로 쓴다. 급히 줄이거나 늘릴 때만 NY_MEMBER_FREE_PER_DEVICE 로 덮어쓴다(그때는 문구와 어긋난다)
  *   · 하루 전체 한도(AI 비용 상한)                      → NY_MEMBER_FREE_DAILY_MAX  (기본 30, 한 장 1건 ≈ 20~40원)
  *   · 멤버 무료를 잠깐 끄기                             → NY_MEMBER_FREE=0
  *   · 「990원」 사선 표기를 언제까지 보일지              → STRIKE_UNTIL
@@ -18,6 +19,8 @@ import { kstDay, SEASON } from "./season";
 
 export const MEMBER_LABEL = "멤버 무료";
 export const MEMBER_WHO = "카톡 채널 친구";
+/** 한 기기에서 상품마다 무료로 받는 장수 — 본인 것과 가족·친구 것까지 */
+export const MEMBER_FREE_PER_DEVICE = 5;
 
 /** 「990원 → 멤버 무료」처럼 정가에 사선을 긋는 표기는 이 날(한국 날짜)까지. 지나면 사선 없이 「멤버 무료」만 보인다 */
 export const STRIKE_UNTIL: string = SEASON.end;
@@ -44,7 +47,7 @@ export function memberLimits(): { enabled: boolean; perDevice: number; dailyMax:
   };
   return {
     enabled: process.env.NY_MEMBER_FREE !== "0",
-    perDevice: num(process.env.NY_MEMBER_FREE_PER_DEVICE, 1),
+    perDevice: num(process.env.NY_MEMBER_FREE_PER_DEVICE, MEMBER_FREE_PER_DEVICE),
     dailyMax: num(process.env.NY_MEMBER_FREE_DAILY_MAX, 30),
   };
 }

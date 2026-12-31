@@ -122,7 +122,7 @@ export async function claimPayment(token: string, payerName: string): Promise<Or
  * 입금 대기 중인 주문을 「무료」로 바꾸고 생성 대기로 넘긴다. 생성은 990원 길과 똑같이 generateCard 가 한다.
  *
  * 멤버인지는 브라우저가 알려 준다(public/member.js · 신뢰 방식). 그래서 AI 비용은 여기서 두 겹으로 막는다:
- *   ① 한 기기에서 상품마다 정해진 횟수(기본 1번, 이번 시즌 동안 · 만들다 실패한 건은 세지 않는다)   ② 하루 전체 건수(기본 30건)
+ *   ① 한 기기에서 상품마다 정해진 장수(기본 5장 — 가족·친구 것까지, 이번 시즌 동안 · 만들다 실패한 건은 세지 않는다)   ② 하루 전체 건수(기본 30건)
  * 한도를 넘으면 무료로 열지 않고 사유를 알려 준다 — 고객은 990원 송금 길로 계속 받을 수 있다.
  */
 export async function claimMemberFree(token: string, source?: string): Promise<OrderRow> {
@@ -135,7 +135,7 @@ export async function claimMemberFree(token: string, source?: string): Promise<O
   if (!lim.enabled) throw new FlowError("지금은 멤버 무료 발행을 잠시 쉬고 있습니다. 아래 990원 송금으로 바로 받으실 수 있어요.", 403);
   const seasonStart = new Date(`${SEASON.preStart}T00:00:00+09:00`).toISOString();
   if (o.device_code && (await countMemberFree({ productKeys: MEMBER_PRODUCTS, sinceIso: seasonStart, device: o.device_code, productKey: p.key, skipFailed: true })) >= lim.perDevice)
-    throw new FlowError("이 기기에서는 이 상품을 이미 무료로 받으셨어요. 한 장 더는 아래 990원 송금으로 받을 수 있습니다.", 409);
+    throw new FlowError(`이 기기에서 받을 수 있는 무료 ${lim.perDevice}장을 모두 받으셨어요. 더 받으시려면 아래 990원 송금으로 받을 수 있습니다.`, 409);
   const dayAgo = new Date(Date.now() - 24 * 3600_000).toISOString();
   if ((await countMemberFree({ productKeys: MEMBER_PRODUCTS, sinceIso: dayAgo })) >= lim.dailyMax)
     throw new FlowError("오늘 준비한 멤버 무료분이 모두 나갔습니다. 내일 다시 오시거나, 아래 990원 송금으로 지금 받으실 수 있어요.", 429);

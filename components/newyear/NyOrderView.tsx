@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getProduct, NEWYEAR, won } from "@/lib/newyear/catalog";
 import { apiClaim, apiGenerate, apiGet, apiMember, rememberOrder } from "@/lib/newyear/client";
-import { isMemberFreeProduct } from "@/lib/newyear/member-offer";
+import { isMemberFreeProduct, MEMBER_FREE_PER_DEVICE } from "@/lib/newyear/member-offer";
 import { memberBegin, memberConfirm, memberSource, useMember } from "@/lib/member/client";
 import { track } from "@/lib/worries/links";
 import { statusView } from "@/lib/newyear/status";
@@ -294,7 +294,7 @@ export default function NyOrderView({ token }: { token: string }) {
             </>
           )}
           {memErr && <p role="status" className="mt-2.5 break-keep rounded-xl bg-[#FFF7ED] px-3.5 py-2.5 text-[13px] font-semibold leading-relaxed text-[#B45309]">{memErr}</p>}
-          <p className="mt-2.5 break-keep text-[11.5px] leading-relaxed text-[#94A3B8]">한 기기에서 상품마다 1회 무료입니다. 채널 추가만으로는 연락처를 받지 않습니다.</p>
+          <p className="mt-2.5 break-keep text-[11.5px] leading-relaxed text-[#94A3B8]">가족·친구 것까지 한 기기에서 상품마다 {MEMBER_FREE_PER_DEVICE}장 무료입니다. 채널 추가만으로는 연락처를 받지 않습니다.</p>
         </div>
       )}
 
@@ -347,7 +347,7 @@ export default function NyOrderView({ token }: { token: string }) {
           {/* 벤치마킹 반영(2026-11-24): 결과 뒤에는 「나누기」와 「가족·친구 것도」를 바로 잇는다. 공유는 개인 결과가 아니라 이벤트 주소만 보낸다 */}
           <div className="mt-5 grid grid-cols-2 gap-2">
             <button type="button" onClick={() => void shareEvent()} className="rounded-2xl bg-[#FEE500] px-3 py-3.5 text-[13.5px] font-extrabold text-[#191919]">새해운 이벤트 공유하기</button>
-            <a href={`${NEWYEAR.path}/${p.key}?utm=again`} className="grid place-items-center rounded-2xl border border-[#DCE7F8] bg-white px-3 py-3.5 text-center text-[13.5px] font-extrabold text-[#12224A]">가족·친구 것도 받기</a>
+            <a href={`${NEWYEAR.path}/${p.key}?utm=again`} className="grid place-items-center break-keep rounded-2xl border border-[#DCE7F8] bg-white px-3 py-3.5 text-center text-[13.5px] font-extrabold leading-snug text-[#12224A]">{memberOpen ? "가족·친구 것도 무료로 받기" : "가족·친구 것도 받기"}</a>
           </div>
           {p.pay === "free" && (
             <div className="mt-3 grid grid-cols-2 gap-2">
