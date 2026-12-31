@@ -107,3 +107,6 @@ create trigger trg_notify_hub_request_ins after insert on public.hub_review_requ
 drop trigger if exists trg_notify_hub_request_tip on public.hub_review_requests;
 create trigger trg_notify_hub_request_tip after update of tip_state on public.hub_review_requests
   for each row execute function public.notify_hub_request();
+
+-- 새 알림 함수는 트리거로만 쓰인다 — 바깥 역할(anon·authenticated)이 직접 부를 수 없게 실행 권한을 거둔다. 트리거 동작에는 영향이 없다.
+revoke execute on function public.notify_hub_request() from public, anon, authenticated;
