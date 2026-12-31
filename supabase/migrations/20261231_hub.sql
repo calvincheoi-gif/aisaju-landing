@@ -7,8 +7,9 @@
 --     hub_invites           소장님이 만드는 지인 초대 주소
 --     hub_review_requests   감수 요청 장부 — 하루 4건·한 달 한도·복채 기록이 모두 여기서 나온다
 --   네 표 모두 RLS를 켜고 공개 정책을 두지 않는다 → 사이트 서버(service_role)만 읽고 쓴다.
---   알림: 새 감수 요청(새해운 상세본) · 복채 신고(입문 리포트)는 기존 접수 알림과 같은 웹훅으로 보낸다.
---         (새해운 상세본의 복채 신고는 newyear_orders 의 기존 알림이 그대로 맡는다)
+--   알림: 새 감수 요청(3종) · 복채 알림(입문 리포트)은 기존 접수 알림과 같은 웹훅으로 보낸다.
+--         (새해운 상세본의 복채 알림은 newyear_orders 의 기존 알림이 그대로 맡는다)
+--   운영 DB 적용(2026-12-31): hub_members_review_requests · hub_notify_function_revoke_execute · hub_notify_plain_labels
 -- ═══════════════════════════════════════════════════════════════════════════
 
 create table if not exists public.hub_members (
@@ -68,20 +69,38 @@ alter table public.hub_invites         enable row level security;
 alter table public.hub_review_requests enable row level security;
 
 -- ── 알림 ────────────────────────────────────────────────────────────────────
--- 기존 접수 알림(notify_intake · notify_newyear_claim)과 같은 설정표(notify_config)·같은 웹훅을 쓴다.
--- 메일 스크립트가 아는 모양(newyear_orders 한 건)으로 보낸다 — 입금자 칸에 무엇인지 적어 구분한다.
+-- 기존 접수 알림과 같은 설정표(notify_config)·같은 웹훅(메일 스크립트)을 쓴다.
+-- 스크립트는 모르는 표 이름이 오면 제목을 「[접수] 표 이름」, 본문을 「항목: 값」 나열로 보낸다(2026-12-31 시험 메일로 확인).
+-- 그래서 표 이름 자리에 읽기 쉬운 제목을, 항목 이름에 한글을 넣는다. (항목은 이름 길이 → 가나다 순으로 나열된다)
+--   새 감수 요청(3종 모두)   → [접수] 감수 요청(후불) · 리포트 · 이름
+--   입문 리포트의 복채 알림  → [접수] 복채 알림 · 리포트 · 금액 · 보낸 분
+--   새해운 상세본의 복채 알림은 newyear_orders 의 기존 알림(「송금 완료 신고」)이 그대로 맡는다.
 create or replace function public.notify_hub_request()
 returns trigger language plpgsql security definer set search_path to 'public', 'extensions' as $$
-declare v_url text; v_secret text; v_enabled text; v_what text; v_price integer;
+declare v_url text; v_secret text; v_enabled text; v_report text; v_label text; v_record jsonb;
 begin
+  v_report := case new.kind when 'ny:tojeong-detail' then '토정비결 상세본' when 'ny:saju-premium' then '사주명리 2027 새해운 프리미엄'
+                            when 'cs:reportOnly' then '개인 종합 입문 리포트' else new.kind end;
   if tg_op = 'INSERT' then
-    -- 새 감수 요청: 새해운 상세본만 (입문 리포트는 consultations 의 기존 알림이 간다)
-    if new.kind not like 'ny:%' then return new; end if;
-    v_what := '감수 요청(후불)'; v_price := 0;
+    v_label := '감수 요청(후불) · ' || v_report || ' · ' || coalesce(new.name, '');
+    v_record := jsonb_build_object(
+      '구분', '새 감수 요청입니다. 결제 없이 접수됐고, 복채는 전달 뒤에 받습니다.',
+      '이름', coalesce(new.name, ''),
+      '리포트', v_report,
+      '접수번호', new.ref_no,
+      '제안 복채', case when new.suggest is null then '-' else to_char(new.suggest, 'FM999,999,999') || '원' end,
+      '처리 화면', case when new.kind like 'ny:%' then 'https://aisajulab.com/admin/newyear' else 'https://aisajulab.com/admin' end);
   else
-    -- 복채를 보냈다는 신고: 입문 리포트만 (새해운 상세본은 newyear_orders 의 기존 알림이 간다)
     if not (new.tip_state = 'claimed' and old.tip_state is distinct from 'claimed') or new.kind not like 'cs:%' then return new; end if;
-    v_what := '복채 ' || coalesce(new.tip_payer, ''); v_price := coalesce(new.tip_amount, 0);
+    v_label := '복채 알림 · ' || v_report || ' · ' || to_char(coalesce(new.tip_amount, 0), 'FM999,999,999') || '원 · ' || coalesce(new.tip_payer, '');
+    v_record := jsonb_build_object(
+      '구분', '복채를 보냈다는 알림입니다. 통장·카카오페이 받은 내역과 맞춰 본 뒤 「복채 확인」을 눌러 주세요.',
+      '금액', to_char(coalesce(new.tip_amount, 0), 'FM999,999,999') || '원',
+      '이름', coalesce(new.name, ''),
+      '리포트', v_report,
+      '보낸 분', coalesce(new.tip_payer, ''),
+      '접수번호', new.ref_no,
+      '처리 화면', 'https://aisajulab.com/admin/hub');
   end if;
   select value into v_url     from public.notify_config where key = 'webhook_url';
   select value into v_secret  from public.notify_config where key = 'webhook_secret';
@@ -90,10 +109,7 @@ begin
   perform net.http_post(
     url     := v_url || '?key=' || v_secret,
     headers := '{"Content-Type":"application/json"}'::jsonb,
-    body    := jsonb_build_object('type','INSERT','table','newyear_orders','schema','public','record', jsonb_build_object(
-                 'ref_no', new.ref_no, 'product_key', split_part(new.kind, ':', 2), 'price', v_price, 'name', new.name, 'contact', null,
-                 'payer_name', v_what, 'status', new.status, 'payment_status', case when tg_op = 'INSERT' then 'none' else 'claimed' end,
-                 'utm', 'hub', 'created_at', new.created_at)),
+    body    := jsonb_build_object('type','INSERT','table', v_label, 'schema','public','record', v_record),
     timeout_milliseconds := 8000
   );
   return new;
