@@ -1,6 +1,7 @@
 "use client";
 
 import type { Lang } from "@/lib/i18n";
+import { levelOf, levelText } from "@/lib/hub/levels";
 import type { HubState } from "@/lib/hub/types";
 import { useHubDict } from "./useHubDict";
 
@@ -14,12 +15,14 @@ export default function HubStatus({ s, compact, lang }: { s: HubState; compact?:
   const got = Math.min(s.need, s.visitDays ?? 0);
   const stamps = Array.from({ length: s.need }, (_, i) => i < got);
   const special = s.tier === "acq" || s.tier === "regular";
+  /* 이름 옆 등급 — 머리줄 칩·등급 카드와 같은 이름을 쓴다(도장이 모자라면 「회원 준비」). 이름은 lib/hub/levels.ts */
+  const levelName = levelText(L).name[levelOf({ channel: false, joined: s.joined, tier: s.tier, visitOk: s.visitOk })];
   return (
     <div lang={L} className="rounded-2xl bg-[#12224A] px-4 py-3.5 text-white">
       {/* 긴 언어에서는 한 줄에 다 안 들어간다 — 그때는 「남은 자리」가 아랫줄로 내려간다 */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
         <p className="min-w-0 max-w-full truncate text-[14.5px] font-extrabold">
-          {s.joined ? <>{d.nameOf(s.nameMasked ?? "")} <span className="ml-1 rounded-full bg-[#FFE066] px-2 py-0.5 align-[1px] text-[11.5px] font-black text-[#12224A]">{d.tier[s.tier ?? "member"]}</span></> : d.notMember}
+          {s.joined ? <>{d.nameOf(s.nameMasked ?? "")} <span className="ml-1 rounded-full bg-[#FFE066] px-2 py-0.5 align-[1px] text-[11.5px] font-black text-[#12224A]">{levelName}</span></> : d.notMember}
         </p>
         <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-black ${left > 0 ? "bg-white/15 text-[#FFE58A]" : "bg-white/10 text-[#9DB8F5]"}`}>{d.seats(left, s.todayMax)}</span>
       </div>

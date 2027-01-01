@@ -49,7 +49,7 @@ export default function NyCatalog() {
         <h1 className="mt-4 break-keep text-[27px] font-black leading-[1.3] tracking-[-0.03em] text-[#12224A]">2027 정미년 새해운,<br />한 장으로 먼저 받아 보세요</h1>
         <p className="mt-2 text-[12.5px] font-bold text-[#A87B22]">{pre ? `사전 오픈 · 한 장 3종은 지금 바로 · 상세본은 ${startLabel(true)} 오픈` : `${SEASON.label} · ${startLabel(true)} ~ ${SEASON.endLabel}까지만 열려요`}</p>
         <p className="mx-auto mt-3 max-w-[420px] break-keep text-[14.5px] leading-relaxed text-[#64748B] [text-wrap:balance]">주역 카드는 무료, 한 장 요약은 {MEMBER_WHO} 무료.<br />소장 감수 리포트는 먼저 받고, 복채는 마음 가는 만큼.</p>
-        {member && <p className="mx-auto mt-2.5 inline-block rounded-full bg-[#12224A] px-3.5 py-1.5 text-[12.5px] font-bold text-[#FFE58A]">✓ 카톡 채널 멤버 · 한 장 요약 무료</p>}
+        {member && <p className="mx-auto mt-2.5 inline-block rounded-full bg-[#12224A] px-3.5 py-1.5 text-[12.5px] font-bold text-[#FFE58A]">✓ 카톡 채널 친구 · 한 장 요약 무료</p>}
       </div>
 
       {recent.length > 0 && (

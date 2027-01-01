@@ -24,6 +24,13 @@
  * 넣는 곳: app/layout.tsx(사이트 전체) · public/ohaeng/index.html(오행 앱). 빌드 도구 없이 한 줄로 붙는다.
  *
  * 덧붙임(2단계): 「회원」(이름·연락처 가입)의 방문 도장도 이 파일이 하루 한 번 알린다 — 맨 아래 ④.
+ * 덧붙임(2027-01-01 등급 표시): 화면에서는 이 「멤버」를 「친구(카톡 채널 친구)」라고 부른다 — 「회원」과 같은 말이라 헷갈렸다.
+ *   코드 안의 이름(AJMember · aisaju_member · member_join)은 그대로 둔다(저장된 표시와 기록이 이어지도록).
+ *   등급 칩·인사 한마디는 public/level.js 가 그린다. 그쪽이 쓰도록 아래 세 가지를 더 내준다.
+ *   AJMember.hub()            /api/hub 가 준 마지막 회원 상태(등급·도장) 또는 null — 이 브라우저에 기억해 둔 것
+ *   AJMember.setHub(state)    회원 상태를 새로 받았을 때 알려 준다(lib/hub/client.ts · 아래 ④)
+ *   AJMember.toast(o)         화면 위 알림 한 장 — { id, title, sub, go, href, close, ms, lang }
+ *   AJMember.track(name, p)   기록 한 줄
  */
 (function (w, d) {
   if (w.AJMember) return;
@@ -134,42 +141,76 @@
   var stamping = false;
   /* 알림 문구 — 사이트에서 고른 언어(aisaju_lang)를 따른다. 문구를 고치려면 여기만 고친다 */
   var TOAST = {
-    ko: ["감수 요청권이 열렸습니다", "방문 도장 {n}/{n} · 먼저 받고 복채는 자율", "내 현황", "닫기"],
-    en: ["Review requests open", "Stamps {n}/{n} · pay what you feel", "My status", "Close"],
-    ja: ["監修依頼が開きました", "スタンプ {n}/{n} · お気持ちは後から", "マイ状況", "閉じる"],
-    zh: ["审核申请已开启", "印章 {n}/{n} · 先收到报告，酬金随心", "我的状态", "关闭"],
-    fr: ["Relecture ouverte", "Tampons {n}/{n} · prix libre", "Mon statut", "Fermer"]
+    ko: ["회원이 되셨습니다", "방문 도장 {n}/{n} · 감수 요청권 열림", "내 현황", "닫기"],
+    en: ["You're a member now", "Stamps {n}/{n} · review requests are open", "My status", "Close"],
+    ja: ["会員になりました", "スタンプ {n}/{n} · 監修依頼が開きました", "マイ状況", "閉じる"],
+    zh: ["您已成为会员", "印章 {n}/{n} · 审核申请已开启", "我的状态", "关闭"],
+    fr: ["Vous êtes membre", "Tampons {n}/{n} · relecture ouverte", "Mon statut", "Fermer"]
   };
   function toastLang() { var l = "ko"; try { l = w.localStorage.getItem("aisaju_lang") || "ko"; } catch (e) { /* 저장소가 막혀 있으면 한국어 */ } return TOAST[l] ? l : "ko"; }
-  /** 「요청권이 열렸습니다」 — 한 번만. 요청 화면·내 현황에서는 화면이 이미 알려 주므로 띄우지 않는다 */
-  function hubToast(need) {
-    if (/^\/(me|bokchae|consult|admin)(\/|$)/.test(w.location.pathname) || /^\/2027\/(tojeong-detail|saju-premium)/.test(w.location.pathname)) return;
-    if (!d.body || d.getElementById("aj-hub-toast")) return;
+  /** 화면 위 알림 한 장 — 제목 · 한 줄 · 가는 곳 · 닫기. 같은 id 가 이미 떠 있으면 다시 띄우지 않는다 */
+  function toastBox(o) {
+    if (!d.body || d.getElementById(o.id)) return;
     var el = d.createElement("div");
-    el.id = "aj-hub-toast";
+    el.id = o.id;
     el.setAttribute("role", "status");
     el.style.cssText = "position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:2147483000;max-width:440px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:12px 12px 12px 16px;border-radius:16px;background:#12224A;color:#fff;box-shadow:0 12px 32px rgba(9,20,48,.35);font-family:Pretendard,system-ui,-apple-system,sans-serif;line-height:1.45;word-break:keep-all";
-    var TL = toastLang(), T = TOAST[TL];
-    el.lang = TL;
-    if (TL === "ja" || TL === "zh") el.style.wordBreak = "normal";   /* 띄어쓰기 없는 언어는 글자 단위로 넘긴다 */
+    if (o.lang) el.lang = o.lang;
+    if (o.lang === "ja" || o.lang === "zh") el.style.wordBreak = "normal";   /* 띄어쓰기 없는 언어는 글자 단위로 넘긴다 */
     var txt = d.createElement("div"); txt.style.cssText = "flex:1;min-width:0";
-    var b1 = d.createElement("b"); b1.style.cssText = "display:block;font-size:14px;font-weight:800;color:#FFE066"; b1.textContent = T[0];
-    var b2 = d.createElement("span"); b2.style.cssText = "display:block;font-size:12px;font-weight:500;color:#C9D6F5"; b2.textContent = T[1].replace(/\{n\}/g, String(need));
+    var b1 = d.createElement("b"); b1.style.cssText = "display:block;font-size:14px;font-weight:800;color:#FFE066"; b1.textContent = o.title;
+    var b2 = d.createElement("span"); b2.style.cssText = "display:block;font-size:12px;font-weight:500;color:#C9D6F5"; b2.textContent = o.sub || "";
     txt.appendChild(b1); txt.appendChild(b2);
-    var go = d.createElement("a"); go.href = "/me?utm=toast"; go.textContent = T[2];
-    go.style.cssText = "flex:none;padding:9px 13px;border-radius:999px;background:#FFE066;color:#12224A;font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap";
-    var x = d.createElement("button"); x.type = "button"; x.setAttribute("aria-label", T[3]); x.textContent = "×";
+    el.appendChild(txt);
+    if (o.go && o.href) {
+      var go = d.createElement("a"); go.href = o.href; go.textContent = o.go;
+      go.style.cssText = "flex:none;padding:9px 13px;border-radius:999px;background:#FFE066;color:#12224A;font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap";
+      el.appendChild(go);
+    }
+    var x = d.createElement("button"); x.type = "button"; x.setAttribute("aria-label", o.close || "닫기"); x.textContent = "×";
     x.style.cssText = "flex:none;border:0;background:none;color:#9DB8F5;font-size:20px;line-height:1;padding:4px 6px;cursor:pointer";
     x.addEventListener("click", function () { if (el.parentNode) el.parentNode.removeChild(el); });
-    el.appendChild(txt); el.appendChild(go); el.appendChild(x);
+    el.appendChild(x);
     d.body.appendChild(el);
-    w.setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 20000);
+    w.setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, o.ms || 20000);
+  }
+  /** 「회원이 되셨습니다」 — 한 번만. 요청 화면·내 현황에서는 화면이 이미 알려 주므로 띄우지 않는다 */
+  function hubToast(need) {
+    if (/^\/(me|bokchae|consult|admin)(\/|$)/.test(w.location.pathname) || /^\/2027\/(tojeong-detail|saju-premium)/.test(w.location.pathname)) return;
+    var TL = toastLang(), T = TOAST[TL];
+    toastBox({ id: "aj-hub-toast", title: T[0], sub: T[1].replace(/\{n\}/g, String(need)), go: T[2], href: "/me?utm=toast", close: T[3], lang: TL });
+  }
+
+  /* 회원 상태 기억 — /api/hub 가 준 마지막 상태(등급·이름 첫 글자·도장)를 이 브라우저에 둔다.
+     등급 칩(public/level.js)이 화면이 뜨자마자 그릴 수 있게 하려는 것이다. 권한은 여전히 서버 쿠키에만 있다 */
+  var HUB_STATE = "aisaju_hub_state", hubMemo = null;
+  function readState() {
+    try { var v = JSON.parse(w.localStorage.getItem(HUB_STATE) || "null"); return v && v.joined ? v : null; } catch (e) { return hubMemo; }
+  }
+  function readHub() {
+    try { if (w.localStorage.getItem(HUB) !== "1") return null; } catch (e) { /* 저장소가 막혀 있으면 이 화면에서 받은 것만 쓴다 */ }
+    return readState();
+  }
+  function setHub(s) {
+    var v = s && s.joined ? {
+      joined: true, tier: String(s.tier || "member"), name: String(s.nameMasked || "").slice(0, 8),
+      days: Number(s.visitDays) || 0, need: Number(s.need) || 2, ok: !!s.visitOk,
+      used: Number(s.monthUsed) || 0, quota: Number(s.monthQuota) || 0, at: Date.now()
+    } : null;
+    var before = readState();
+    hubMemo = v;
+    try {
+      if (v) { w.localStorage.setItem(HUB, "1"); w.localStorage.setItem(HUB_STATE, JSON.stringify(v)); }
+      else w.localStorage.removeItem(HUB_STATE);
+    } catch (e) { /* 저장 못 해도 진행 */ }
+    var same = (!before && !v) || (before && v && before.tier === v.tier && before.name === v.name && before.days === v.days && before.ok === v.ok);
+    if (!same) { try { w.dispatchEvent(new CustomEvent("aisaju:hub", { detail: v })); } catch (e) { /* 옛 브라우저 */ } }
   }
   function stamp() {
     try {
       if (stamping || !w.fetch || w.localStorage.getItem(HUB) !== "1") return;
       var today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-      if (w.localStorage.getItem(HUB_DAY) === today) return;
+      if (w.localStorage.getItem(HUB_DAY) === today && readHub()) return;   /* 오늘 도장은 찍었어도 기억해 둔 상태가 없으면 한 번 받아 온다 */
       stamping = true;
       w.fetch("/api/hub" + (is() ? "?ch=1" : ""), { credentials: "same-origin", cache: "no-store" })
         .then(function (r) { return r.json(); })
@@ -177,8 +218,9 @@
           stamping = false;
           if (!j || !j.ok || !j.state) return;
           var s = j.state;
-          if (!s.joined) { w.localStorage.removeItem(HUB); return; }
+          if (!s.joined) { setHub(null); w.localStorage.removeItem(HUB); return; }
           w.localStorage.setItem(HUB_DAY, today);
+          setHub(s);
           if (s.tier === "member" && s.visitOk && w.localStorage.getItem(HUB_OPEN) !== "1") {
             w.localStorage.setItem(HUB_OPEN, "1");
             track("hub_open", { days: s.visitDays || 0 });
@@ -195,5 +237,6 @@
   stamp();
   d.addEventListener("visibilitychange", function () { if (d.visibilityState === "visible") stamp(); });
 
-  w.AJMember = { is: is, info: info, mark: mark, begin: begin, wait: wait, confirm: confirm, settle: settle, on: on, setTracker: setTracker, CHANNEL_ADD: CHANNEL_ADD };
+  w.AJMember = { is: is, info: info, mark: mark, begin: begin, wait: wait, confirm: confirm, settle: settle, on: on, setTracker: setTracker, CHANNEL_ADD: CHANNEL_ADD,
+    hub: readHub, setHub: setHub, toast: toastBox, track: track };
 })(window, document);

@@ -167,16 +167,16 @@ export async function claimMemberFree(token: string, source?: string): Promise<O
   const o = await getByToken(token);
   if (!o) throw new FlowError("신청 내역을 찾지 못했습니다.", 404);
   const p = getProduct(o.product_key)!;
-  if (!isMemberFreeProduct(p)) throw new FlowError("이 상품은 멤버 무료 대상이 아닙니다.", 400);
+  if (!isMemberFreeProduct(p)) throw new FlowError("이 상품은 친구 무료 대상이 아닙니다.", 400);
   if (o.payment_status !== "pending" || o.status !== "awaiting_payment") return o;   // 이미 무료로 열렸거나 결제 신고·확인·취소된 건은 그대로(두 번 눌러도 안전)
   const lim = memberLimits();
-  if (!lim.enabled) throw new FlowError("지금은 멤버 무료 발행을 잠시 쉬고 있습니다. 아래 990원 송금으로 바로 받으실 수 있어요.", 403);
+  if (!lim.enabled) throw new FlowError("지금은 친구 무료 발행을 잠시 쉬고 있습니다. 아래 990원 송금으로 바로 받으실 수 있어요.", 403);
   const seasonStart = new Date(`${SEASON.preStart}T00:00:00+09:00`).toISOString();
   if (o.device_code && (await countMemberFree({ productKeys: MEMBER_PRODUCTS, sinceIso: seasonStart, device: o.device_code, productKey: p.key, skipFailed: true })) >= lim.perDevice)
     throw new FlowError(`이 기기에서 받을 수 있는 무료 ${lim.perDevice}장을 모두 받으셨어요. 더 받으시려면 아래 990원 송금으로 받을 수 있습니다.`, 409);
   const dayAgo = new Date(Date.now() - 24 * 3600_000).toISOString();
   if ((await countMemberFree({ productKeys: MEMBER_PRODUCTS, sinceIso: dayAgo })) >= lim.dailyMax)
-    throw new FlowError("오늘 준비한 멤버 무료분이 모두 나갔습니다. 내일 다시 오시거나, 아래 990원 송금으로 지금 받으실 수 있어요.", 429);
+    throw new FlowError("오늘 준비한 친구 무료분이 모두 나갔습니다. 내일 다시 오시거나, 아래 990원 송금으로 지금 받으실 수 있어요.", 429);
   return updateById(o.id, { price: 0, payment_status: "none", status: "queued", paid_claimed_at: new Date().toISOString(), review_note: `멤버 무료(${clip(source, 12) || "chadd"})` });
 }
 

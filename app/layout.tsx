@@ -4,6 +4,7 @@ import LanguageProvider from "@/components/LanguageProvider";
 import FloatNav from "@/components/FloatNav";
 import MemberInit from "@/components/member/MemberInit";
 import { OG_BRAND } from "@/lib/og";
+import { LEVEL_TEXT } from "@/lib/hub/levels";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://aisajulab.com"),
@@ -125,6 +126,10 @@ export default function RootLayout({
         {/* 멤버(카톡 채널 친구) 인식 — 판단·기억은 /member.js, 기록 연결은 MemberInit (2026-12-31) */}
         <MemberInit />
         <script src="/member.js" defer></script>
+        {/* 등급 표시(2027-01-01) — 이름·문구는 lib/hub/levels.ts 한 곳에서 오고, 그리는 일은 /level.js 가 한다.
+            member.js 다음, visitor.js(인사 띠) 앞에 둔다 — 인사 띠가 등급 한마디를 가져다 쓴다 */}
+        <script dangerouslySetInnerHTML={{ __html: `window.AJ_LEVELS=${JSON.stringify(LEVEL_TEXT).replace(/</g, "\\u003c")};` }} />
+        <script src="/level.js" defer></script>
         <script src="/card-sheets.js" defer></script>
         <script src="/visitor.js" defer></script>
         <script src="/pwa.js" defer></script>

@@ -10,11 +10,13 @@ import { getProduct, NEWYEAR } from "@/lib/newyear/catalog";
 import { MEMBER_FREE_PER_DEVICE } from "@/lib/newyear/member-offer";
 import HubJoin from "./HubJoin";
 import HubStatus from "./HubStatus";
+import LevelCard from "./LevelCard";
 import { rich } from "./rich";
 import { useHubDict } from "./useHubDict";
 
 /**
  * 내 현황(/me) — 등급 · 방문 도장 · 감수 요청권 · 이 기기에서 신청한 내역 · 나가기/탈퇴.
+ * 맨 위는 등급 카드(LevelCard · 2027-01-01): 지금 등급 · 등급 줄 · 조건 체크 · 다음 단계. 홈 머리줄의 등급 칩을 누르면 여기로 온다.
  * 소장님이 준 초대 주소(/me?inv=코드)도 여기로 온다: 가입 전이면 가입할 때 함께 적용되고, 이미 회원이면 바로 등급이 오른다.
  * 새해운 상세본 2종은 한국어 화면뿐이라, 다른 언어에서는 입문 리포트만 요청 목록에 보인다.
  */
@@ -63,10 +65,11 @@ export default function MePanel() {
       <div className="mt-4 space-y-3">
         {loading && <p className={`${card} text-center text-[13.5px] text-[#64748B]`}>{d.loading}</p>}
         {!loading && !state && <p className="rounded-2xl bg-[#FFF1F1] px-4 py-4 text-[13.5px] font-semibold text-[#B42318]">{d.loadFail}</p>}
+        {state && <LevelCard state={state} channel={member} onChannel={() => memberBegin("me_level")} onJoin={() => document.getElementById("hub-join")?.scrollIntoView({ behavior: "smooth", block: "center" })} />}
         {state && <HubStatus s={state} />}
         {noteText && <p role="status" className="break-keep rounded-xl bg-[#ECFDF5] px-3.5 py-3 text-[13px] font-semibold text-[#047857]">{noteText}</p>}
         {state && !state.joined && invite && <p className="break-keep rounded-xl bg-[#FFFBEA] px-3.5 py-3 text-[13px] font-semibold text-[#7A5B00]">{d.inviteArrived}</p>}
-        {state && !state.joined && <HubJoin from="me" />}
+        {state && !state.joined && <div id="hub-join"><HubJoin from="me" /></div>}
 
         {state?.joined && (
           <div className={card}>
@@ -99,10 +102,9 @@ export default function MePanel() {
         <div className={card}>
           <p className="text-[15px] font-extrabold text-[#12224A]">{d.tiersTitle}</p>
           <ul className="mt-2 space-y-2 text-[13.5px] leading-relaxed text-[#334155]">
-            {tiers.map((t, i) => <li key={i} className="break-keep">{rich(t)}{i === 1 && member ? " ✓" : ""}</li>)}
+            {tiers.map((t, i) => <li key={i} className="break-keep">{rich(t)}</li>)}
           </ul>
           <p className="mt-2 break-keep text-[12px] text-[#94A3B8]">{d.tiersNote(state?.todayMax ?? HUB_DEFAULT.dailyMax)}</p>
-          {!member && <button type="button" onClick={() => memberBegin("me")} className="mt-3 block w-full break-keep rounded-xl bg-[#FEE500] px-4 py-3 text-[14.5px] font-extrabold text-[#3C1E1E]">{d.chJoin}</button>}
         </div>
 
         {state?.joined && !ask && (

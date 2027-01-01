@@ -49,9 +49,13 @@ body{
 .oprib-go{flex:none;padding:4px 10px;border-radius:99px;background:#FFE28A;color:#6E0F14;font-size:11px;font-weight:900;animation:opribPulse 2.6s ease-in-out infinite}
 @keyframes opribPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,226,138,0);transform:scale(1)}50%{box-shadow:0 0 0 5px rgba(255,226,138,.26);transform:scale(1.04)}}
 @media (prefers-reduced-motion:reduce){.oprib-go{animation:none}}
-.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;
-  padding:10px var(--pad);background:rgba(255,255,255,.93);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:baseline;gap:5px;font-weight:800;font-size:17px;letter-spacing:-.04em;color:var(--navy)}
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:7px var(--pad);background:rgba(255,255,255,.93);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+/* 등급 칩이 로고 아래 한 줄로 붙는다(2027-01-01). 머리줄 높이가 늘지 않게 위아래 여백을 10px → 7px 로 줄였다 */
+.brandbox{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;flex:0 1 auto}
+.topbar .util{flex:none}
+.brandbox .aj-lv{display:inline-flex;height:18px;min-width:18px}
+.brand{display:flex;align-items:baseline;gap:5px;font-weight:800;font-size:17px;line-height:1.05;letter-spacing:-.04em;color:var(--navy)}
 .brand span{color:var(--blue)}
 .brand small{font-size:9.5px;font-weight:600;color:var(--gray)}
 .util{display:flex;gap:6px;align-items:center}
@@ -1638,7 +1642,11 @@ const HTML = String.raw`
 <div class="shell">
 <!--OPEN_RIBBON-->
   <div class="topbar">
-    <div class="brand"><span class="bn" data-i="brand">AI<span>사주랩</span>.com</span> <small data-i="brandSub">AI × 명리학</small></div>
+    <div class="brandbox">
+      <div class="brand"><span class="bn" data-i="brand">AI<span>사주랩</span>.com</span> <small data-i="brandSub">AI × 명리학</small></div>
+      <!-- 등급 칩(2027-01-01) — 손님·친구·회원·지인·단골. 그리는 일은 /level.js, 이름·문구는 lib/hub/levels.ts. 그려지기 전에는 자리만 차지한다 -->
+      <a class="aj-lv" data-aj-level data-pending href="/me?utm=lvchip" style="visibility:hidden"></a>
+    </div>
     <div class="util">
       <span class="ver">v1.0.0</span>
       <button class="shr" type="button" data-go="share" data-from="top" aria-label="공유하기" title="친구에게 공유하기">
@@ -3163,6 +3171,14 @@ export default function HomeV6(
     sv?.addEventListener("contextmenu", (e) => e.preventDefault());
     sv?.addEventListener("dragstart", (e) => e.preventDefault());
 
+    /* 등급 칩 — /level.js 가 화면보다 늦게 실릴 수 있어, 실릴 때까지 잠깐 기다렸다가 그린다(사이트 안에서 홈으로 돌아온 경우에도 여기서 그린다) */
+    let lvTries = 0, lvTimer = 0;
+    const drawLevel = () => {
+      window.clearInterval(lvTimer);
+      const go = () => { const a = (window as unknown as { AJLevel?: { scan(l?: string): void } }).AJLevel; if (!a) return false; a.scan(LANG); return true; };
+      if (!go()) lvTimer = window.setInterval(() => { if (go() || ++lvTries > 20) window.clearInterval(lvTimer); }, 150);
+    };
+
     const applyLang = () => {
       const dict = I18N[LANG] || {};
       nodes.forEach(el => {
@@ -3199,6 +3215,8 @@ export default function HomeV6(
       renderOhPanel(LANG);
       /* 촌철활인 한마디는 한국어에서만, 다른 언어는 VOC 문구 */
       dailyWords.setLang(LANG);
+      /* 머리줄 등급 칩도 같은 언어로 (public/level.js · 2027-01-01) */
+      drawLevel();
     };
 
     /* 설치 프롬프트가 화면을 그린 뒤에 도착하는 경우를 위해 한 번 더 그린다 */
@@ -3402,6 +3420,7 @@ export default function HomeV6(
       root.removeEventListener("click", onClick);
       document.removeEventListener("click", onDocClick);
       window.removeEventListener("pwa-ready", onPwaReady);
+      window.clearInterval(lvTimer);
       dailyWords.destroy();
       talkRoll.destroy();
       if (tkTimer) clearInterval(tkTimer);

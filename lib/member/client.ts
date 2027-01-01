@@ -22,6 +22,12 @@ interface AJMemberApi {
   on(fn: (v: MemberInfo) => void): () => void;
   setTracker(fn: ((name: string, props: Record<string, unknown>) => void) | null): void;
   CHANNEL_ADD: string;
+  /* 등급 표시(2027-01-01)용 — public/level.js 가 쓴다 */
+  /** /api/hub 가 준 마지막 회원 상태를 이 브라우저에 기억해 둔 것 */
+  hub(): { joined: true; tier: string; name: string; days: number; need: number; ok: boolean } | null;
+  /** 회원 상태를 새로 받았을 때 알려 준다 — 등급 칩이 바로 바뀐다 */
+  setHub(state: unknown): void;
+  track(name: string, props?: Record<string, unknown>): void;
 }
 
 declare global {

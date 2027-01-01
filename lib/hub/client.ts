@@ -43,7 +43,9 @@ export function rememberInvite(): string {
 let shared: Promise<Res> | null = null;
 let latest: HubState | null = null;
 const listeners = new Set<(s: HubState) => void>();
-const publish = (s?: HubState) => { if (s) { latest = s; mark(s.joined); listeners.forEach((fn) => fn(s)); } };
+/* 받은 상태는 public/member.js 에도 알려 준다 — 머리줄 등급 칩(public/level.js)이 가입·탈퇴·승급을 바로 따라오게 (2027-01-01) */
+const remember = (s: HubState) => { try { window.AJMember?.setHub(s); } catch { /* member.js 가 아직 안 실렸어도 진행 */ } };
+const publish = (s?: HubState) => { if (s) { latest = s; remember(s); mark(s.joined); listeners.forEach((fn) => fn(s)); } };
 
 export function useHub() {
   const [state, setState] = useState<HubState | null>(null);
