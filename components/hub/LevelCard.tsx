@@ -16,15 +16,15 @@ import { useHubDict } from "./useHubDict";
  *     채널을 추가하지 않은 회원에게는 「카톡 채널 추가 → AI 한 장 무료」가 빈 칸으로 남아, 추가할 이유가 보인다.
  *   · 지인은 사다리의 한 칸이 아니라 표식이다 — 등급 줄에서는 「회원」 칸에 서고, 아래에 한 줄로 알려 준다.
  *
- * 색은 머리줄 칩(public/level.js)과 같은 값을 쓴다.
+ * 색은 머리줄 칩(public/level.js)과 같은 값을 쓴다 — 진한 바탕에 흰색·노란 글씨(2027-01-01 소장님).
  */
 const TONE: Record<LevelKey, string> = {
-  guest: "border-[#DCE7F8] bg-[#F2F6FC] text-[#52627A]",
-  friend: "border-[#F2DA63] bg-[#FFF3B0] text-[#5C4500]",
-  pre: "border-[#BFD3F5] bg-[#EAF2FF] text-[#1D4ED8]",
+  guest: "border-[#2563EB] bg-[#2563EB] text-white",
+  friend: "border-[#3C1E1E] bg-[#3C1E1E] text-[#FEE500]",
+  pre: "border-[#1E3A8A] bg-[#1E3A8A] text-white",
   member: "border-[#12224A] bg-[#12224A] text-[#FFE066]",
   acq: "border-[#12224A] bg-[#12224A] text-[#FFE066]",
-  regular: "border-[#F0CC3A] bg-[#FFE066] text-[#12224A]",
+  regular: "border-[#8A1538] bg-[#8A1538] text-[#FFE28A]",
 };
 
 function Check({ on }: { on: boolean }) {

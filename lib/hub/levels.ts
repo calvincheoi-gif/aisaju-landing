@@ -12,7 +12,7 @@
  * 조건은 내 현황(/me)의 체크 목록으로 따로 보여 준다 — components/hub/LevelCard.tsx
  *
  * 이름을 바꾸려면 이 파일의 LEVEL_TEXT 만 고친다.
- *   · 홈 머리줄 등급 버튼 · 인사 띠 · 「친구가 되셨어요」 알림  → app/layout.tsx 가 window.AJ_LEVELS 로 실어 주고 public/level.js 가 그린다
+ *   · 홈 머리줄 칩 · 인사 띠 · 「친구가 되셨어요」 알림  → app/layout.tsx 가 window.AJ_LEVELS 로 실어 주고 public/level.js 가 그린다
  *   · 내 현황의 등급 카드 · 등급표                      → lib/hub/i18n.ts 가 여기 이름을 가져다 쓴다
  * 문구 안의 {name} {lv} {got} {need} 는 그리는 쪽이 채운다(그래서 값은 모두 글자뿐이다 — 함수는 브라우저로 실어 보낼 수 없다).
  */
@@ -40,8 +40,8 @@ export function levelOf(i: LevelInput): LevelKey {
 
 export interface LevelText {
   name: Record<LevelKey, string>;
-  /** 머리줄 등급 표시 — 등급 이름 옆(버튼에서는 위)의 한마디. my 는 이름이 없을 때 버튼 윗줄에 쓰는 「내 등급」 */
-  chip: { my: string; guest: string; friend: string; pre: string; named: string; aria: string };
+  /** 머리줄 칩 — 등급 이름 옆의 한마디 */
+  chip: { guest: string; friend: string; pre: string; named: string; aria: string };
   /** 인사 띠(public/visitor.js) — 손님은 예전 인사 그대로라 여기 없다 */
   greet: { friend: string; pre: string; member: string; acq: string; regular: string };
   /** 채널 친구가 된 순간의 알림 */
@@ -51,7 +51,7 @@ export interface LevelText {
 export const LEVEL_TEXT: Record<Lang, LevelText> = {
   ko: {
     name: { guest: "손님", friend: "친구", pre: "회원 준비", member: "회원", acq: "지인", regular: "단골" },
-    chip: { my: "내 등급", guest: "혜택 보기", friend: "AI 한 장 무료", pre: "도장 {got}/{need}", named: "{name}님", aria: "내 등급 {lv} — 내 현황 보기" },
+    chip: { guest: "혜택 보기", friend: "AI 한 장 무료", pre: "도장 {got}/{need}", named: "{name}님", aria: "내 등급 {lv} — 내 현황 보기" },
     greet: {
       friend: "채널 {lv}님, 어서 오세요 · AI 한 장 무료",
       pre: "{name}님, 어서 오세요 · 방문 도장 {got}/{need}",
@@ -63,7 +63,7 @@ export const LEVEL_TEXT: Record<Lang, LevelText> = {
   },
   en: {
     name: { guest: "Visitor", friend: "Friend", pre: "Member soon", member: "Member", acq: "Invited", regular: "Regular" },
-    chip: { my: "My tier", guest: "See perks", friend: "AI free", pre: "{got}/{need}", named: "{name}", aria: "My tier: {lv} — open my status" },
+    chip: { guest: "See perks", friend: "AI free", pre: "{got}/{need}", named: "{name}", aria: "My tier: {lv} — open my status" },
     greet: {
       friend: "Welcome back, friend · AI readings free",
       pre: "Welcome, {name} · stamps {got}/{need}",
@@ -75,7 +75,7 @@ export const LEVEL_TEXT: Record<Lang, LevelText> = {
   },
   ja: {
     name: { guest: "訪問者", friend: "友だち", pre: "会員準備中", member: "会員", acq: "ご招待", regular: "常連" },
-    chip: { my: "等級", guest: "特典を見る", friend: "AI一枚 無料", pre: "{got}/{need}", named: "{name}さん", aria: "現在の等級 {lv} — マイ状況を見る" },
+    chip: { guest: "特典を見る", friend: "AI一枚 無料", pre: "{got}/{need}", named: "{name}さん", aria: "現在の等級 {lv} — マイ状況を見る" },
     greet: {
       friend: "{lv}さん、ようこそ · AI一枚 無料",
       pre: "{name}さん、ようこそ · スタンプ {got}/{need}",
@@ -87,7 +87,7 @@ export const LEVEL_TEXT: Record<Lang, LevelText> = {
   },
   zh: {
     name: { guest: "访客", friend: "好友", pre: "准会员", member: "会员", acq: "受邀", regular: "老客户" },
-    chip: { my: "等级", guest: "查看权益", friend: "AI 一页免费", pre: "{got}/{need}", named: "{name}", aria: "当前等级 {lv} — 查看我的状态" },
+    chip: { guest: "查看权益", friend: "AI 一页免费", pre: "{got}/{need}", named: "{name}", aria: "当前等级 {lv} — 查看我的状态" },
     greet: {
       friend: "频道{lv}，欢迎回来 · AI 一页免费",
       pre: "{name}，欢迎 · 印章 {got}/{need}",
@@ -99,7 +99,7 @@ export const LEVEL_TEXT: Record<Lang, LevelText> = {
   },
   fr: {
     name: { guest: "Visiteur", friend: "Ami", pre: "Bientôt membre", member: "Membre", acq: "Invité", regular: "Habitué" },
-    chip: { my: "Niveau", guest: "Avantages", friend: "IA offerte", pre: "{got}/{need}", named: "{name}", aria: "Mon niveau : {lv} — voir mon statut" },
+    chip: { guest: "Avantages", friend: "IA offerte", pre: "{got}/{need}", named: "{name}", aria: "Mon niveau : {lv} — voir mon statut" },
     greet: {
       friend: "Bienvenue · lectures IA offertes",
       pre: "Bienvenue, {name} · tampons {got}/{need}",
