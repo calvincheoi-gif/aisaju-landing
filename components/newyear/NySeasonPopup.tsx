@@ -23,9 +23,9 @@ const THEME_DEFAULT: "navy" | "red" | "green" = "navy";
 
 const OPTIONS = [
   { key: "iching-card", icon: "易", name: "주역 카드", price: "무료", hot: true },
-  /* 2026-12-31~ 한 장 2종은 멤버(카톡 채널 친구) 무료 — 정책·한도는 lib/newyear/member-offer.ts */
-  { key: "tojeong-card", icon: "亭", name: "토정비결 1매", price: "멤버 무료", hot: false },
-  { key: "saju-card", icon: "命", name: "사주명리 1매", price: "멤버 무료", hot: false },
+  /* 2026-12-31~ 한 장 2종은 카톡 채널 친구 무료 — 정책·한도는 lib/newyear/member-offer.ts. 표기는 2027-01-01부터 「친구 무료」(등급 이름 1안) */
+  { key: "tojeong-card", icon: "亭", name: "토정비결 1매", price: "친구 무료", hot: false },
+  { key: "saju-card", icon: "命", name: "사주명리 1매", price: "친구 무료", hot: false },
 ] as const;
 
 export default function NySeasonPopup() {

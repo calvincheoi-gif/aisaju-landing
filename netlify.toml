@@ -33,3 +33,9 @@
   for = "/member.js"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
+
+# 등급 표시 파일 — member.js 와 짝으로 움직인다 (2027-01-01). 같은 이유로 바로 반영되게 한다.
+[[headers]]
+  for = "/level.js"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"

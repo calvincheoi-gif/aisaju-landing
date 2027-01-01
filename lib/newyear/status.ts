@@ -30,7 +30,7 @@ export function statusView(p: Product, status: OrderStatus, pay: PaymentStatus):
   /* 한 장 상품(2026-12-31~): 멤버(카톡 채널 친구)는 무료, 그 밖에는 990원 송금 — 두 길 중 하나를 고른다 */
   const memberOpen = isMemberFreeProduct(p);
   const steps = p.pay === "free" ? ["신청", "생성", "완료"] : p.review ? ["신청", "입금 확인", "초안·감수", "전달"]
-    : isMemberFreeOrder(p, pay) ? ["신청", "멤버 확인", "생성", "완료"] : memberOpen ? ["신청", "받는 방법", "생성", "완료"] : ["신청", "입금", "생성", "완료"];
+    : isMemberFreeOrder(p, pay) ? ["신청", "친구 확인", "생성", "완료"] : memberOpen ? ["신청", "받는 방법", "생성", "완료"] : ["신청", "입금", "생성", "완료"];
   const last = steps.length;
   if (status === "cancelled" || pay === "rejected" || pay === "refunded")
     return { step: 1, steps, tone: "warn", poll: 0, title: "취소된 신청입니다", desc: "입금이 확인되지 않았거나 취소·환불 처리된 건입니다. 문의는 위 접수번호와 송금 일시를 카카오톡 채널로 보내 주세요." };
@@ -61,7 +61,7 @@ export const ADMIN_STATUS_LABEL: Record<OrderStatus, string> = {
 };
 /** 관리자 화면의 결제 표시 — 한 장 상품의 「무료」는 멤버 무료로 연 건이다 */
 export const adminPayLabel = (p: Pick<Product, "pay"> | undefined, pay: PaymentStatus): string =>
-  p && isMemberFreeOrder(p, pay) ? "멤버 무료"
+  p && isMemberFreeOrder(p, pay) ? "친구 무료"
     : p?.pay === "after" ? (pay === "none" ? "후불 · 복채 전" : pay === "claimed" ? "복채 보냈다고 알림" : pay === "confirmed" ? "복채 확인" : ADMIN_PAY_LABEL[pay])
     : ADMIN_PAY_LABEL[pay];
 export const ADMIN_PAY_LABEL: Record<PaymentStatus, string> = {

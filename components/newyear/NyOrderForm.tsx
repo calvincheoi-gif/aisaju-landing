@@ -146,7 +146,7 @@ export default function NyOrderForm({ product: p }: { product: Product }) {
 
         {err && <p className="break-keep rounded-xl bg-[#FEF2F2] px-3.5 py-3 text-[13.5px] font-semibold text-[#B91C1C]">{err}</p>}
         <button type="submit" disabled={busy || locked} className="block w-full rounded-full bg-gradient-to-b from-[#6896FF] to-[#3B6CF5] px-5 py-4 text-[16px] font-extrabold text-white shadow-[0_8px_20px_rgba(59,108,245,.28)] disabled:opacity-60">
-          {locked ? `${startLabel(true)} 오픈 — 지금은 미리 보기만` : busy ? "처리 중…" : p.pay === "free" ? "무료로 카드 받기" : memberOpen ? (member ? "멤버 무료로 받기" : `신청하고 무료로 받기 · ${MEMBER_WHO}`) : after ? "감수 요청하기 · 복채는 받아 본 뒤" : `신청하고 결제 안내 보기 · ${won(p.price)}`}
+          {locked ? `${startLabel(true)} 오픈 — 지금은 미리 보기만` : busy ? "처리 중…" : p.pay === "free" ? "무료로 카드 받기" : memberOpen ? (member ? "친구 무료로 받기" : `신청하고 무료로 받기 · ${MEMBER_WHO}`) : after ? "감수 요청하기 · 복채는 받아 본 뒤" : `신청하고 결제 안내 보기 · ${won(p.price)}`}
         </button>
     </form>
   );

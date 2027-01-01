@@ -279,8 +279,8 @@ export default function NyOrderView({ token }: { token: string }) {
           </div>
           {memBlocked ? null : member ? (
             <>
-              <p className="mt-2 break-keep text-[13.5px] leading-relaxed text-[#475569]">✓ 채널 멤버로 확인했습니다. 바로 만들어 드립니다.</p>
-              <button type="button" onClick={() => void claimMember()} disabled={!!busy} className="mt-3 block w-full rounded-full bg-gradient-to-b from-[#6896FF] to-[#3B6CF5] px-5 py-3.5 text-[15.5px] font-extrabold text-white shadow-[0_8px_20px_rgba(59,108,245,.28)] disabled:opacity-60">{busy === "member" ? "확인 중…" : "멤버 무료로 받기"}</button>
+              <p className="mt-2 break-keep text-[13.5px] leading-relaxed text-[#475569]">✓ 채널 친구로 확인했습니다. 바로 만들어 드립니다.</p>
+              <button type="button" onClick={() => void claimMember()} disabled={!!busy} className="mt-3 block w-full rounded-full bg-gradient-to-b from-[#6896FF] to-[#3B6CF5] px-5 py-3.5 text-[15.5px] font-extrabold text-white shadow-[0_8px_20px_rgba(59,108,245,.28)] disabled:opacity-60">{busy === "member" ? "확인 중…" : "친구 무료로 받기"}</button>
             </>
           ) : (
             <>

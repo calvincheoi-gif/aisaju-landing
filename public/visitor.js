@@ -84,7 +84,13 @@
         }).then(function (x) { return x.json(); });
         if (s && s.today_visits) todayTxt = ' · 오늘 <b style="color:#F59E0B">' + s.today_visits + "명</b>이 함께했어요";
       } catch (e) {}
-      if (v.nickname) {
+      /* 등급 한마디(2027-01-01) — 채널 친구·회원·지인·단골이면 그 인사를 먼저 쓴다. 손님은 예전 인사 그대로.
+         문구는 lib/hub/levels.ts, 만드는 일은 /level.js(AJLevel.greet) */
+      var lvLine = "";
+      try { lvLine = window.AJLevel && window.AJLevel.greet ? window.AJLevel.greet() : ""; } catch (e) {}
+      if (lvLine) {
+        toast("🔮 " + lvLine);
+      } else if (v.nickname) {
         toast("🔮 <b style=\"color:#F59E0B\">" + esc(v.nickname) + "</b>님, " + (v.visit_count <= 1 ? "첫 방문을 환영해요!" : "<b style=\"color:#F59E0B\">" + v.visit_count + "번째</b> 방문 환영해요!") + todayTxt);
       } else if (todayTxt) {
         toast("🔮 어서 오세요!" + todayTxt);

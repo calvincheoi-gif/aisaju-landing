@@ -9,6 +9,7 @@
  */
 import type { Lang } from "@/lib/i18n";
 import type { HubTier, ReviewKind } from "./policy";
+import { levelText, tierNames, type LevelKey } from "./levels";
 
 export interface HubDict {
   tier: Record<HubTier, string>;
@@ -38,7 +39,15 @@ export interface HubDict {
   meTitle: string; meSub: string; loading: string; loadFail: string; inviteArrived: string; inviteApplied: string;
   reqTitle: string; reqCan: string; reqVisit: string; reqToday: string; reqMonth: string; reqOff: string;
   suggestTag: (price: string) => string; tipLink: string; recentTitle: string; recentFallback: string;
-  tiersTitle: string; tiers: (o: { free: number; days: number; m1: number; m2: number }) => [string, string, string, string]; tiersNote: (dailyMax: number) => string; chJoin: string;
+  tiersTitle: string; tiers: (o: { free: number; days: number; m1: number; m2: number }) => [string, string, string, string]; tiersNote: (dailyMax: number) => string;
+  /* 등급 카드 (2027-01-01) — 등급 이름은 lib/hub/levels.ts 에서 온다. 여기는 카드 안의 말만 */
+  lv: {
+    now: string; ladderAria: string; acqNote: string;
+    chTitle: string; chDesc: (free: number) => string; chBtn: string; chDone: string;
+    joinTitle: (got: number, need: number) => string; joinDesc: (monthly: number) => string; joinBtn: string; joinWait: string; joinDone: string;
+    specialTitle: (name: string) => string; specialDesc: (monthly: number) => string;
+    next: Record<LevelKey, string>;
+  };
   leave: string; withdraw: string; askLeaveTitle: string; askWithdrawTitle: string; askLeaveDesc: string; askWithdrawDesc: string;
   doLeave: string; doWithdraw: string; keep: string; doneLeave: string; doneWithdraw: string; actFail: string;
   /* 상담 신청서의 후불 안내 */
@@ -50,8 +59,11 @@ export interface HubDict {
   };
 }
 
+/** 등급 이름 — lib/hub/levels.ts 한 곳에서 온다(등급표의 굵은 이름 · tier 칸) */
+const N: Record<Lang, Record<LevelKey, string>> = { ko: levelText("ko").name, en: levelText("en").name, ja: levelText("ja").name, zh: levelText("zh").name, fr: levelText("fr").name };
+
 const ko: HubDict = {
-  tier: { member: "회원", acq: "지인", regular: "단골" },
+  tier: tierNames("ko"),
   kind: { "ny:tojeong-detail": "토정비결 상세본", "ny:saju-premium": "사주명리 2027 새해운 프리미엄", "cs:reportOnly": "개인 종합 입문 리포트" },
   notMember: "아직 회원이 아니에요", nameOf: (m) => `${m} 님`, seats: (left, max) => `오늘 남은 자리 ${left}/${max}`,
   special: "방문 조건 없이 감수 요청을 낼 수 있습니다.", stampsAria: (n, need) => `방문 도장 ${n}/${need}`,
@@ -106,12 +118,27 @@ const ko: HubDict = {
   suggestTag: (p) => `제안 복채 ${p}`, tipLink: "받아 본 리포트의 복채 보내기", recentTitle: "이 기기에서 신청한 내역", recentFallback: "신청",
   tiersTitle: "등급마다 받는 것",
   tiers: ({ free, days, m1, m2 }) => [
-    "**방문자** — 오늘의 기운 · 주역 새해 카드 · 오행 진단 · 읽을거리 · 무료 1문 1답",
-    `**멤버**(카톡 채널 친구) — 토정비결·사주명리 한 장 요약 무료(가족·친구 ${free}장까지) · AI 오행 해설`,
-    `**회원**(가입 + 서로 다른 날 ${days}번 방문) — 소장 감수 리포트 요청, 복채는 받아 본 뒤 자율 · 한 달 ${m1}건`,
-    `**지인·단골**(소장님 초대·지정) — 방문 조건 없이 요청, 먼저 처리 · 한 달 ${m2}건`,
+    `**${N.ko.guest}** — 오늘의 기운 · 주역 새해 카드 · 오행 진단 · 읽을거리 · 무료 1문 1답`,
+    `**${N.ko.friend}**(카톡 채널 친구) — 토정비결·사주명리 한 장 요약 무료(가족·친구 ${free}장까지) · AI 오행 해설`,
+    `**${N.ko.member}**(가입 + 서로 다른 날 ${days}번 방문) — 소장 감수 리포트 요청, 복채는 받아 본 뒤 자율 · 한 달 ${m1}건`,
+    `**${N.ko.acq}·${N.ko.regular}**(소장님 초대·지정) — 방문 조건 없이 요청, 먼저 처리 · 한 달 ${m2}건`,
   ],
-  tiersNote: (n) => `감수 요청은 하루 ${n}건 선착순입니다. 상담은 예전처럼 따로 신청합니다.`, chJoin: "카톡 채널 추가하고 멤버 되기",
+  tiersNote: (n) => `감수 요청은 하루 ${n}건 선착순입니다. 상담은 예전처럼 따로 신청합니다.`,
+  lv: {
+    now: "지금 등급", ladderAria: "등급 순서", acqNote: "지인은 소장님이 초대하신 분께 드리는 표식입니다.",
+    chTitle: "카톡 채널 추가", chDesc: (free) => `AI 한 장 요약 · 오행 해설 무료(가족·친구 ${free}장까지)`, chBtn: "추가하기", chDone: "채널 친구",
+    joinTitle: (got, need) => `가입 + 방문 도장 ${got}/${need}`, joinDesc: (m) => `소장 감수 리포트 요청 · 한 달 ${m}건 · 복채는 받아 본 뒤 자율`,
+    joinBtn: "가입하기", joinWait: "다른 날 한 번 더", joinDone: "열림",
+    specialTitle: (name) => `${name} — 방문 조건 없음`, specialDesc: (m) => `소장 감수 리포트 요청 · 한 달 ${m}건 · 먼저 처리`,
+    next: {
+      guest: "다음은 **친구** — 카톡 채널을 추가하면 AI 한 장이 무료로 열립니다.",
+      friend: "다음은 **회원** — 이름·연락처로 가입하고 다른 날 한 번 더 오시면 됩니다.",
+      pre: "다음은 **회원** — 다른 날 한 번 더 오시면 감수 요청권이 열립니다.",
+      member: "다음은 **단골** — 상담·리포트를 이용하신 분을 소장님이 단골로 모십니다.",
+      acq: "소장님이 초대하신 **지인**입니다. 방문 조건 없이 먼저 챙겨 드립니다.",
+      regular: "가장 높은 등급입니다. 늘 고맙습니다.",
+    },
+  },
   leave: "이 기기에서 나가기", withdraw: "회원 탈퇴", askLeaveTitle: "이 기기에서 나갈까요?", askWithdrawTitle: "회원에서 탈퇴할까요?",
   askLeaveDesc: "이 브라우저의 연결만 끊습니다. 회원 기록과 도장은 남아 있어, 같은 이름·연락처로 다시 가입하면 그대로 이어집니다.",
   askWithdrawDesc: "이름·연락처와 방문 도장, 기기 연결을 지웁니다. 이미 내신 감수 요청은 그대로 전해 드립니다. 다시 가입하면 도장은 처음부터 모읍니다.",
@@ -136,7 +163,7 @@ const ko: HubDict = {
 };
 
 const en: HubDict = {
-  tier: { member: "Member", acq: "Invited", regular: "Regular" },
+  tier: tierNames("en"),
   kind: { "ny:tojeong-detail": "Tojeong New Year reading (detailed)", "ny:saju-premium": "Saju 2027 New Year Premium", "cs:reportOnly": "Personal full report (starter)" },
   notMember: "You're not a member yet", nameOf: (m) => m, seats: (left, max) => `Today's slots ${left}/${max}`,
   special: "You can request a review without the visit condition.", stampsAria: (n, need) => `Visit stamps ${n}/${need}`,
@@ -191,12 +218,27 @@ const en: HubDict = {
   suggestTag: (p) => `suggested ${p}`, tipLink: "Send a contribution for a report you received", recentTitle: "Requests made on this device", recentFallback: "Request",
   tiersTitle: "What each tier gets",
   tiers: ({ free, days, m1, m2 }) => [
-    "**Visitor** — today's energy · five-elements test · readings · free one-question answer",
-    `**Channel friend** (KakaoTalk channel) — AI element reading free · one-page New Year readings free (in Korean, up to ${free})`,
-    `**Member** (sign-up + visits on ${days} different days) — expert-reviewed report requests, pay what you feel after · ${m1} a month`,
-    `**Invited · Regular** (named by the expert) — requests without the visit condition, handled first · ${m2} a month`,
+    `**${N.en.guest}** — today's energy · five-elements test · readings · free one-question answer`,
+    `**${N.en.friend}** (KakaoTalk channel friend) — AI element reading free · one-page New Year readings free (in Korean, up to ${free})`,
+    `**${N.en.member}** (sign-up + visits on ${days} different days) — expert-reviewed report requests, pay what you feel after · ${m1} a month`,
+    `**${N.en.acq} · ${N.en.regular}** (named by the expert) — requests without the visit condition, handled first · ${m2} a month`,
   ],
-  tiersNote: (n) => `Review requests are first come, first served — ${n} a day. Consultations are booked separately, as before.`, chJoin: "Add the KakaoTalk channel",
+  tiersNote: (n) => `Review requests are first come, first served — ${n} a day. Consultations are booked separately, as before.`,
+  lv: {
+    now: "Your tier", ladderAria: "Tier order", acqNote: "“Invited” marks people the expert has invited personally.",
+    chTitle: "Add the KakaoTalk channel", chDesc: (free) => `AI element reading free · one-page New Year readings free (in Korean, up to ${free})`, chBtn: "Add", chDone: "Channel friend",
+    joinTitle: (got, need) => `Sign up + visit stamps ${got}/${need}`, joinDesc: (m) => `Expert-reviewed report requests · ${m} a month · pay what you feel after`,
+    joinBtn: "Sign up", joinWait: "Come back another day", joinDone: "Open",
+    specialTitle: (name) => `${name} — no visit condition`, specialDesc: (m) => `Expert-reviewed report requests · ${m} a month · handled first`,
+    next: {
+      guest: "Next: **Friend** — add the KakaoTalk channel and the AI readings open for free.",
+      friend: "Next: **Member** — sign up with your name and number, then come back on another day.",
+      pre: "Next: **Member** — come back on another day and review requests open.",
+      member: "Next: **Regular** — the expert names consultation and report clients as regulars.",
+      acq: "You were **invited** by the expert — no visit condition, and your requests are handled first.",
+      regular: "This is the highest tier. Thank you, always.",
+    },
+  },
   leave: "Sign out on this device", withdraw: "Delete my membership", askLeaveTitle: "Sign out on this device?", askWithdrawTitle: "Delete your membership?",
   askLeaveDesc: "Only this browser is disconnected. Your membership and stamps stay — sign up again with the same name and number to reconnect.",
   askWithdrawDesc: "Your name, number, visit stamps and device links are deleted. Requests you've already made are still delivered. If you sign up again, stamps start over.",
@@ -221,7 +263,7 @@ const en: HubDict = {
 };
 
 const ja: HubDict = {
-  tier: { member: "会員", acq: "ご招待", regular: "常連" },
+  tier: tierNames("ja"),
   kind: { "ny:tojeong-detail": "土亭秘訣 詳細版", "ny:saju-premium": "四柱命理 2027 新年運プレミアム", "cs:reportOnly": "個人総合レポート(入門)" },
   notMember: "まだ会員ではありません", nameOf: (m) => `${m} さん`, seats: (left, max) => `本日の残り枠 ${left}/${max}`,
   special: "来訪条件なしで監修依頼を出せます。", stampsAria: (n, need) => `来訪スタンプ ${n}/${need}`,
@@ -276,12 +318,27 @@ const ja: HubDict = {
   suggestTag: (p) => `目安 ${p}`, tipLink: "受け取ったレポートのお気持ちを送る", recentTitle: "この端末で申し込んだ履歴", recentFallback: "申込",
   tiersTitle: "等級ごとの内容",
   tiers: ({ free, days, m1, m2 }) => [
-    "**訪問者** — 今日の気 · 五行診断 · 読みもの · 無料の一問一答",
-    `**チャンネルの友だち**(カカオトークチャンネル) — AI五行解説が無料 · 新年運の一枚要約が無料(韓国語・${free}枚まで)`,
-    `**会員**(登録+別々の日に${days}回来訪) — 専門家監修レポートの依頼、お気持ちは受け取り後にご自由に · 月${m1}件`,
-    `**ご招待・常連**(専門家の招待・指定) — 来訪条件なしで依頼、優先対応 · 月${m2}件`,
+    `**${N.ja.guest}** — 今日の気 · 五行診断 · 読みもの · 無料の一問一答`,
+    `**${N.ja.friend}**(カカオトークチャンネルの友だち) — AI五行解説が無料 · 新年運の一枚要約が無料(韓国語・${free}枚まで)`,
+    `**${N.ja.member}**(登録+別々の日に${days}回来訪) — 専門家監修レポートの依頼、お気持ちは受け取り後にご自由に · 月${m1}件`,
+    `**${N.ja.acq}・${N.ja.regular}**(専門家の招待・指定) — 来訪条件なしで依頼、優先対応 · 月${m2}件`,
   ],
-  tiersNote: (n) => `監修依頼は1日${n}件・先着順です。相談はこれまでどおり別途お申し込みください。`, chJoin: "カカオチャンネルを追加する",
+  tiersNote: (n) => `監修依頼は1日${n}件・先着順です。相談はこれまでどおり別途お申し込みください。`,
+  lv: {
+    now: "現在の等級", ladderAria: "等級の順番", acqNote: "「ご招待」は専門家が直接ご招待した方のしるしです。",
+    chTitle: "カカオチャンネルを追加", chDesc: (free) => `AI五行解説が無料 · 新年運の一枚要約が無料(韓国語・${free}枚まで)`, chBtn: "追加する", chDone: "チャンネルの友だち",
+    joinTitle: (got, need) => `登録 + 来訪スタンプ ${got}/${need}`, joinDesc: (m) => `専門家監修レポートの依頼 · 月${m}件 · お気持ちは受け取り後に`,
+    joinBtn: "登録する", joinWait: "別の日にもう一度", joinDone: "利用可",
+    specialTitle: (name) => `${name} — 来訪条件なし`, specialDesc: (m) => `専門家監修レポートの依頼 · 月${m}件 · 優先対応`,
+    next: {
+      guest: "次は**友だち** — カカオチャンネルを追加するとAIの一枚要約が無料になります。",
+      friend: "次は**会員** — お名前と連絡先で登録し、別の日にもう一度お越しください。",
+      pre: "次は**会員** — 別の日にもう一度お越しいただくと監修依頼が開きます。",
+      member: "次は**常連** — 相談・レポートをご利用の方を専門家が常連としてお迎えします。",
+      acq: "専門家が**ご招待**した方です。来訪条件なしで、優先して対応します。",
+      regular: "最上位の等級です。いつもありがとうございます。",
+    },
+  },
   leave: "この端末でログアウト", withdraw: "退会する", askLeaveTitle: "この端末でログアウトしますか?", askWithdrawTitle: "退会しますか?",
   askLeaveDesc: "このブラウザの連携だけを解除します。会員記録とスタンプは残り、同じお名前・番号で登録し直すと引き継がれます。",
   askWithdrawDesc: "お名前・番号・来訪スタンプ・端末の連携を削除します。すでに出した監修依頼はそのままお届けします。再登録するとスタンプは最初からになります。",
@@ -306,7 +363,7 @@ const ja: HubDict = {
 };
 
 const zh: HubDict = {
-  tier: { member: "会员", acq: "受邀", regular: "老客户" },
+  tier: tierNames("zh"),
   kind: { "ny:tojeong-detail": "土亭秘诀 详细版", "ny:saju-premium": "四柱命理 2027 新年运势高级版", "cs:reportOnly": "个人综合报告(入门)" },
   notMember: "你还不是会员", nameOf: (m) => m, seats: (left, max) => `今日剩余名额 ${left}/${max}`,
   special: "无需到访条件即可提交审核申请。", stampsAria: (n, need) => `到访印章 ${n}/${need}`,
@@ -361,12 +418,27 @@ const zh: HubDict = {
   suggestTag: (p) => `建议 ${p}`, tipLink: "为已收到的报告支付酬金", recentTitle: "本设备的申请记录", recentFallback: "申请",
   tiersTitle: "各等级的内容",
   tiers: ({ free, days, m1, m2 }) => [
-    "**访客** — 今日运势 · 五行测试 · 读物 · 免费一问一答",
-    `**频道好友**(KakaoTalk 频道) — AI 五行解读免费 · 新年运势一页摘要免费(韩语，最多 ${free} 张)`,
-    `**会员**(注册 + 在不同的 ${days} 天到访) — 可申请专家审核报告，收到后酬金随心 · 每月 ${m1} 次`,
-    `**受邀·老客户**(由专家邀请或指定) — 无需到访条件即可申请，优先处理 · 每月 ${m2} 次`,
+    `**${N.zh.guest}** — 今日运势 · 五行测试 · 读物 · 免费一问一答`,
+    `**${N.zh.friend}**(KakaoTalk 频道好友) — AI 五行解读免费 · 新年运势一页摘要免费(韩语，最多 ${free} 张)`,
+    `**${N.zh.member}**(注册 + 在不同的 ${days} 天到访) — 可申请专家审核报告，收到后酬金随心 · 每月 ${m1} 次`,
+    `**${N.zh.acq}·${N.zh.regular}**(由专家邀请或指定) — 无需到访条件即可申请，优先处理 · 每月 ${m2} 次`,
   ],
-  tiersNote: (n) => `审核申请每天 ${n} 份，先到先得。咨询仍需另行申请。`, chJoin: "添加 KakaoTalk 频道",
+  tiersNote: (n) => `审核申请每天 ${n} 份，先到先得。咨询仍需另行申请。`,
+  lv: {
+    now: "当前等级", ladderAria: "等级顺序", acqNote: "“受邀”是专家亲自邀请者的标识。",
+    chTitle: "添加 KakaoTalk 频道", chDesc: (free) => `AI 五行解读免费 · 新年运势一页摘要免费(韩语，最多 ${free} 张)`, chBtn: "添加", chDone: "频道好友",
+    joinTitle: (got, need) => `注册 + 到访印章 ${got}/${need}`, joinDesc: (m) => `申请专家审核报告 · 每月 ${m} 次 · 收到后酬金随心`,
+    joinBtn: "注册", joinWait: "改天再来一次", joinDone: "已开启",
+    specialTitle: (name) => `${name} — 无需到访条件`, specialDesc: (m) => `申请专家审核报告 · 每月 ${m} 次 · 优先处理`,
+    next: {
+      guest: "下一级是**好友** — 添加 KakaoTalk 频道后，AI 一页摘要免费开放。",
+      friend: "下一级是**会员** — 用姓名和联系方式注册，改天再来一次即可。",
+      pre: "下一级是**会员** — 改天再来一次，审核申请即可开启。",
+      member: "下一级是**老客户** — 使用过咨询或报告的客户，由专家指定为老客户。",
+      acq: "您是专家亲自**邀请**的客人。无需到访条件，并优先处理。",
+      regular: "这是最高等级。一直以来，谢谢您。",
+    },
+  },
   leave: "在本设备退出", withdraw: "注销会员", askLeaveTitle: "要在本设备退出吗？", askWithdrawTitle: "要注销会员吗？",
   askLeaveDesc: "仅解除此浏览器的关联。会员记录和印章会保留，用相同的姓名和号码重新注册即可恢复。",
   askWithdrawDesc: "将删除姓名、号码、到访印章和设备关联。已提交的审核申请仍会照常交付。重新注册后印章从头开始。",
@@ -391,7 +463,7 @@ const zh: HubDict = {
 };
 
 const fr: HubDict = {
-  tier: { member: "Membre", acq: "Invité", regular: "Habitué" },
+  tier: tierNames("fr"),
   kind: { "ny:tojeong-detail": "Tojeong — lecture détaillée du Nouvel An", "ny:saju-premium": "Saju 2027 — Nouvel An Premium", "cs:reportOnly": "Rapport complet (rapport d'entrée)" },
   notMember: "Vous n'êtes pas encore membre", nameOf: (m) => m, seats: (left, max) => `Places du jour ${left}/${max}`,
   special: "Vous pouvez demander une relecture sans condition de visite.", stampsAria: (n, need) => `Tampons de visite ${n}/${need}`,
@@ -446,12 +518,27 @@ const fr: HubDict = {
   suggestTag: (p) => `suggéré ${p}`, tipLink: "Envoyer une contribution pour un rapport reçu", recentTitle: "Demandes faites sur cet appareil", recentFallback: "Demande",
   tiersTitle: "Ce que chaque niveau reçoit",
   tiers: ({ free, days, m1, m2 }) => [
-    "**Visiteur** — énergie du jour · test des cinq phases · lectures · réponse gratuite à une question",
-    `**Ami de la chaîne** (chaîne KakaoTalk) — lecture IA des cinq phases offerte · résumés du Nouvel An offerts (en coréen, jusqu'à ${free})`,
-    `**Membre** (inscription + visites sur ${days} jours différents) — demandes de rapport relu par l'expert, contribution libre après réception · ${m1} par mois`,
-    `**Invité · Habitué** (désigné par l'expert) — demandes sans condition de visite, traitées en priorité · ${m2} par mois`,
+    `**${N.fr.guest}** — énergie du jour · test des cinq phases · lectures · réponse gratuite à une question`,
+    `**${N.fr.friend}** (ami de la chaîne KakaoTalk) — lecture IA des cinq phases offerte · résumés du Nouvel An offerts (en coréen, jusqu'à ${free})`,
+    `**${N.fr.member}** (inscription + visites sur ${days} jours différents) — demandes de rapport relu par l'expert, contribution libre après réception · ${m1} par mois`,
+    `**${N.fr.acq} · ${N.fr.regular}** (désigné par l'expert) — demandes sans condition de visite, traitées en priorité · ${m2} par mois`,
   ],
-  tiersNote: (n) => `Les demandes de relecture sont limitées à ${n} par jour, par ordre d'arrivée. Les consultations se réservent séparément, comme avant.`, chJoin: "Ajouter la chaîne KakaoTalk",
+  tiersNote: (n) => `Les demandes de relecture sont limitées à ${n} par jour, par ordre d'arrivée. Les consultations se réservent séparément, comme avant.`,
+  lv: {
+    now: "Votre niveau", ladderAria: "Ordre des niveaux", acqNote: "« Invité » désigne les personnes que l'expert a invitées personnellement.",
+    chTitle: "Ajouter la chaîne KakaoTalk", chDesc: (free) => `Lecture IA des cinq phases offerte · résumés du Nouvel An offerts (en coréen, jusqu'à ${free})`, chBtn: "Ajouter", chDone: "Ami de la chaîne",
+    joinTitle: (got, need) => `Inscription + tampons de visite ${got}/${need}`, joinDesc: (m) => `Demandes de rapport relu par l'expert · ${m} par mois · contribution libre après réception`,
+    joinBtn: "S'inscrire", joinWait: "Revenez un autre jour", joinDone: "Ouvert",
+    specialTitle: (name) => `${name} — sans condition de visite`, specialDesc: (m) => `Demandes de rapport relu par l'expert · ${m} par mois · traitées en priorité`,
+    next: {
+      guest: "Ensuite : **Ami** — ajoutez la chaîne KakaoTalk et les lectures IA deviennent gratuites.",
+      friend: "Ensuite : **Membre** — inscrivez-vous avec votre nom et votre numéro, puis revenez un autre jour.",
+      pre: "Ensuite : **Membre** — revenez un autre jour et les demandes de relecture s'ouvrent.",
+      member: "Ensuite : **Habitué** — l'expert désigne comme habitués les clients des consultations et rapports.",
+      acq: "Vous êtes **invité** par l'expert : pas de condition de visite, et vos demandes passent en priorité.",
+      regular: "C'est le niveau le plus élevé. Merci, toujours.",
+    },
+  },
   leave: "Se déconnecter sur cet appareil", withdraw: "Supprimer mon inscription", askLeaveTitle: "Se déconnecter sur cet appareil ?", askWithdrawTitle: "Supprimer votre inscription ?",
   askLeaveDesc: "Seul ce navigateur est dissocié. Votre inscription et vos tampons restent : réinscrivez-vous avec le même nom et le même numéro pour les retrouver.",
   askWithdrawDesc: "Votre nom, votre numéro, vos tampons et les liens d'appareil sont supprimés. Les demandes déjà envoyées restent traitées. En cas de réinscription, les tampons repartent de zéro.",

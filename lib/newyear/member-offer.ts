@@ -17,7 +17,8 @@
 import type { Product } from "./catalog";
 import { kstDay, SEASON } from "./season";
 
-export const MEMBER_LABEL = "멤버 무료";
+/* 화면에서는 「멤버」를 「친구(카톡 채널 친구)」로 부른다 — 「회원」과 같은 말이라 헷갈렸다(2027-01-01 등급 이름 1안). 코드 안의 이름은 그대로 둔다 */
+export const MEMBER_LABEL = "친구 무료";
 export const MEMBER_WHO = "카톡 채널 친구";
 /** 한 기기에서 상품마다 무료로 받는 장수 — 본인 것과 가족·친구 것까지 */
 export const MEMBER_FREE_PER_DEVICE = 5;
