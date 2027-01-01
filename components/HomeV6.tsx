@@ -50,14 +50,21 @@ body{
 @keyframes opribPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,226,138,0);transform:scale(1)}50%{box-shadow:0 0 0 5px rgba(255,226,138,.26);transform:scale(1.04)}}
 @media (prefers-reduced-motion:reduce){.oprib-go{animation:none}}
 .topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding:7px var(--pad);background:rgba(255,255,255,.93);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-/* 등급 칩이 로고 아래 한 줄로 붙는다(2027-01-01). 머리줄 높이가 늘지 않게 위아래 여백을 10px → 7px 로 줄였다 */
+  padding:10px var(--pad);background:rgba(255,255,255,.93);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+/* 등급 표시(2027-01-01) — 그리는 일은 /level.js, 이름·문구는 lib/hub/levels.ts
+   · 보통: 머리줄 오른쪽, 메뉴(≡) 바로 앞에 두 줄짜리 등급 버튼(.aj-lvb). 그 자리를 내려고 브랜드 부제(AI × 명리학)는 로고 아래 줄로 내렸다
+   · 자리가 모자랄 때(.lvnarrow — 아주 좁은 폰, 글이 긴 언어): 버튼을 접고 로고 아래 한 줄 칩(.aj-lv)으로 바꾼다. 판단은 아래 fitLevel() */
 .brandbox{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;flex:0 1 auto}
 .topbar .util{flex:none}
-.brandbox .aj-lv{display:inline-flex;height:18px;min-width:18px}
-.brand{display:flex;align-items:baseline;gap:5px;font-weight:800;font-size:17px;line-height:1.05;letter-spacing:-.04em;color:var(--navy)}
+.topbar .aj-lvb{display:inline-flex;flex:none;height:32px;min-width:40px}
+.brandbox .aj-lv{display:none}
+.topbar.lvnarrow{padding-top:7px;padding-bottom:7px}
+.topbar.lvnarrow .aj-lvb{display:none}
+.topbar.lvnarrow .brandbox .aj-lv{display:inline-flex;height:18px;min-width:18px}
+.topbar.lvnarrow .brand small{display:none}
+.brand{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-weight:800;font-size:17px;line-height:1.05;letter-spacing:-.04em;color:var(--navy)}
 .brand span{color:var(--blue)}
-.brand small{font-size:9.5px;font-weight:600;color:var(--gray)}
+.brand small{font-size:9.5px;font-weight:600;line-height:1;color:var(--gray)}
 .util{display:flex;gap:6px;align-items:center}
 .chip{font-size:11.5px;font-weight:600;color:var(--gray);border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 9px}
 .burger{width:32px;height:32px;border:1px solid var(--line);background:#fff;border-radius:9px;display:grid;place-items:center;gap:3.5px}
@@ -554,7 +561,11 @@ footer b{color:#fff;font-size:14px;font-weight:800;letter-spacing:-.04em}
 .util .ver{display:none}
 .brand small{white-space:nowrap}
 /* 좁은 폰(400px 미만): 버전 표기 숨김 + 홈 추가는 아이콘만(32px) + 브랜드 부제 숨김 — 한 줄에 맞춘다 */
-@media(max-width:400px){.util .ver{display:none}.util{gap:5px}.inst{width:32px;padding:0;justify-content:center}.inst span{display:none}.brand small{display:none}}
+@media(max-width:400px){.util .ver{display:none}.util{gap:5px}.inst{width:32px;padding:0;justify-content:center}.inst span{display:none}.brand small{display:none}
+  /* 등급 버튼이 들어갈 자리(2027-01-01): 언어 단추의 ▾ 를 접는다 */
+  .langbtn i{display:none}}
+/* 접는 폰의 바깥 화면(344px 안팎)에서도 등급 버튼이 들어가도록 단추 사이를 조금 좁힌다 */
+@media(max-width:359px){.topbar{gap:6px}.util{gap:3px}}
 .instsheet{position:fixed;inset:0;z-index:95;background:rgba(8,20,40,.55);display:none;align-items:flex-end;justify-content:center}
 .instsheet.on{display:flex}
 .instsheet .is-in{width:100%;max-width:430px;background:#fff;border-radius:22px 22px 0 0;padding:18px 20px calc(20px + env(safe-area-inset-bottom));
@@ -1644,7 +1655,7 @@ const HTML = String.raw`
   <div class="topbar">
     <div class="brandbox">
       <div class="brand"><span class="bn" data-i="brand">AI<span>사주랩</span>.com</span> <small data-i="brandSub">AI × 명리학</small></div>
-      <!-- 등급 칩(2027-01-01) — 손님·친구·회원·지인·단골. 그리는 일은 /level.js, 이름·문구는 lib/hub/levels.ts. 그려지기 전에는 자리만 차지한다 -->
+      <!-- 등급 칩 — 머리줄에 등급 버튼이 들어갈 자리가 없을 때만 보인다(.lvnarrow) -->
       <a class="aj-lv" data-aj-level data-pending href="/me?utm=lvchip" style="visibility:hidden"></a>
     </div>
     <div class="util">
@@ -1667,6 +1678,8 @@ const HTML = String.raw`
           <button type="button" data-setlang="fr">Français<small>프랑스어</small></button>
         </div>
       </div>
+      <!-- 등급 버튼(2027-01-01) — 손님·친구·회원·지인·단골. 누르면 내 현황(/me). 그려지기 전에는 자리만 차지한다 -->
+      <a class="aj-lvb" data-aj-level="badge" data-pending href="/me?utm=lvchip" style="visibility:hidden"></a>
       <div class="burger" data-go="menu" data-from="top"><i></i><i></i><i></i></div>
     </div>
   </div>
@@ -3171,7 +3184,21 @@ export default function HomeV6(
     sv?.addEventListener("contextmenu", (e) => e.preventDefault());
     sv?.addEventListener("dragstart", (e) => e.preventDefault());
 
-    /* 등급 칩 — /level.js 가 화면보다 늦게 실릴 수 있어, 실릴 때까지 잠깐 기다렸다가 그린다(사이트 안에서 홈으로 돌아온 경우에도 여기서 그린다) */
+    /* 등급 버튼이 머리줄에 들어가는지 잰다 — 로고와 오른쪽 단추 묶음이 닿으면 버튼을 접고 로고 아래 칩으로 바꾼다(.lvnarrow).
+       등급·언어·글꼴·화면 폭이 바뀔 때마다 다시 잰다 */
+    const fitLevel = () => {
+      const tb = root.querySelector<HTMLElement>(".topbar"), logo = root.querySelector<HTMLElement>(".topbar .brand .bn"), util = root.querySelector<HTMLElement>(".topbar .util");
+      if (!tb || !logo || !util) return;
+      tb.classList.remove("lvnarrow");
+      tb.classList.toggle("lvnarrow", logo.getBoundingClientRect().right + 6 > util.getBoundingClientRect().left);
+    };
+    let fitRaf = 0;
+    const fitSoon = () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fitLevel); };
+    window.addEventListener("aisaju:level", fitSoon);
+    window.addEventListener("resize", fitSoon);
+    try { void document.fonts?.ready.then(fitSoon); } catch { /* 옛 브라우저 */ }
+
+    /* 등급 표시 — /level.js 가 화면보다 늦게 실릴 수 있어, 실릴 때까지 잠깐 기다렸다가 그린다(사이트 안에서 홈으로 돌아온 경우에도 여기서 그린다) */
     let lvTries = 0, lvTimer = 0;
     const drawLevel = () => {
       window.clearInterval(lvTimer);
@@ -3215,8 +3242,8 @@ export default function HomeV6(
       renderOhPanel(LANG);
       /* 촌철활인 한마디는 한국어에서만, 다른 언어는 VOC 문구 */
       dailyWords.setLang(LANG);
-      /* 머리줄 등급 칩도 같은 언어로 (public/level.js · 2027-01-01) */
-      drawLevel();
+      /* 머리줄 등급 버튼도 같은 언어로 (public/level.js · 2027-01-01). 언어가 바뀌면 단추 폭이 달라지므로 자리도 다시 잰다 */
+      drawLevel(); fitSoon();
     };
 
     /* 설치 프롬프트가 화면을 그린 뒤에 도착하는 경우를 위해 한 번 더 그린다 */
@@ -3421,6 +3448,9 @@ export default function HomeV6(
       document.removeEventListener("click", onDocClick);
       window.removeEventListener("pwa-ready", onPwaReady);
       window.clearInterval(lvTimer);
+      cancelAnimationFrame(fitRaf);
+      window.removeEventListener("aisaju:level", fitSoon);
+      window.removeEventListener("resize", fitSoon);
       dailyWords.destroy();
       talkRoll.destroy();
       if (tkTimer) clearInterval(tkTimer);
