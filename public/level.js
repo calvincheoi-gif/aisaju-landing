@@ -105,7 +105,7 @@
   }
 
   /* ── ② 인사 한마디 — 손님은 ""(visitor.js 의 예전 인사가 그대로 나간다) ── */
-  var HI = "#FFE566";   // 인사 띠의 강조 글자색 — 밝은 청색 바탕(public/visitor.js 의 toast)에 맞춘 밝은 노랑. 바꿀 때는 두 곳을 같이
+  var HI = "#1746C8";   // 인사 띠의 강조 글자색 — 밝은 유리 바탕(public/visitor.js 의 toast) 위의 청색. 바꿀 때는 두 곳을 같이
   function greet() {
     var T = text(); if (!T) return "";
     var lv = get();

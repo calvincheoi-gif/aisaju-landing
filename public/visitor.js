@@ -20,17 +20,23 @@
     try { localStorage.setItem("sp_device", c); } catch (e) {}
     return c;
   }
-  var HI = "#FFE566";   // 인사 띠의 강조 글자색(이름·등급·숫자)
+  var HI = "#1746C8";   // 인사 띠의 강조 글자색(이름·등급·숫자) — 밝은 유리 바탕 위의 청색
   function toast(msg) {
     var t = document.createElement("div");
     t.innerHTML = msg;
-    /* 모양(2027-01-02 소장님: 밝은 반투명 청색 · 흰 테두리 · 깔끔하게) — 전에는 남색 바탕 + 주황 테두리.
-       뒤가 살짝 비치는 유리 느낌: 바탕 87% + 뒤 흐림(backdrop-filter, 안 되는 브라우저에서는 바탕색만으로도 글씨가 읽힌다).
-       강조 글자색(HI)은 밝은 노랑 — /level.js 의 등급 인사도 같은 값을 쓴다. 바꿀 때는 두 곳을 같이 */
+    /* 모양(2027-01-02 저녁 소장님: 뒤 배경이 비쳐 보이는 유리) — 남색+주황 테두리 → 밝은 청색 87% → 지금 모양.
+       바탕은 아주 옅은 청색 50% 안팎, 뒤는 살짝 흐리게(backdrop-filter) 비친다. 바탕이 밝아 글씨는 남색, 강조(HI)는 청색.
+       글씨 둘레의 흰 빛(text-shadow)은 뒤에 진한 것이 비칠 때도 읽히게 하려는 것이다.
+       뒤 흐림이 안 되는 브라우저에서는 뒤 글자가 그대로 비쳐 겹치므로 바탕을 거의 불투명하게 쓴다.
+       강조 글자색(HI)은 /level.js 의 등급 인사도 같은 값을 쓴다. 바꿀 때는 두 곳을 같이 */
+    var glass = false;
+    try { glass = !!(window.CSS && CSS.supports && (CSS.supports("backdrop-filter", "blur(1px)") || CSS.supports("-webkit-backdrop-filter", "blur(1px)"))); } catch (e) {}
     t.style.cssText = "position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-8px);"
-      + "background:linear-gradient(180deg,rgba(66,138,248,.87),rgba(34,108,232,.87));color:#fff;border:1px solid rgba(255,255,255,.82);border-radius:30px;padding:11px 22px;"
-      + "-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);text-shadow:0 1px 1px rgba(15,50,140,.28);"
-      + "font-size:13.5px;font-weight:700;z-index:99991;box-shadow:0 8px 22px rgba(29,78,216,.24),inset 0 1px 0 rgba(255,255,255,.35);opacity:0;transition:.4s;font-family:inherit;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;";
+      + (glass
+        ? "background:linear-gradient(180deg,rgba(222,235,255,.52),rgba(198,220,255,.48));-webkit-backdrop-filter:blur(8px) saturate(1.4) brightness(1.15);backdrop-filter:blur(8px) saturate(1.4) brightness(1.15);"
+        : "background:rgba(226,238,255,.95);")
+      + "color:#0B2163;border:1px solid rgba(255,255,255,.9);border-radius:30px;padding:11px 22px;text-shadow:0 0 3px rgba(255,255,255,.9),0 0 9px rgba(255,255,255,.7);"
+      + "font-size:13.5px;font-weight:700;z-index:99991;box-shadow:0 8px 24px rgba(23,58,140,.16),inset 0 1px 0 rgba(255,255,255,.75);opacity:0;transition:.4s;font-family:inherit;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;";
     document.body.appendChild(t);
     setTimeout(function () { t.style.opacity = "1"; t.style.transform = "translateX(-50%)"; }, 60);
     setTimeout(function () { t.style.opacity = "0"; }, 3800);
