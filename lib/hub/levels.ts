@@ -42,8 +42,9 @@ export interface LevelText {
   name: Record<LevelKey, string>;
   /** 머리줄 칩 — 등급 이름 옆의 한마디 */
   chip: { guest: string; friend: string; pre: string; named: string; aria: string };
-  /** 인사 띠(public/visitor.js) — 손님은 예전 인사 그대로라 여기 없다 */
-  greet: { friend: string; pre: string; member: string; acq: string; regular: string };
+  /** 인사 띠(public/visitor.js) — 손님은 예전 인사 그대로라 여기 없다.
+   *  today · todayLong = 등급 인사 뒤에 붙는 「오늘 방문자 수」(2027-01-02). 자리가 되면 긴 말, 좁으면 짧은 말 — 고르는 일은 visitor.js */
+  greet: { friend: string; pre: string; member: string; acq: string; regular: string; today: string; todayLong: string };
   /** 채널 친구가 된 순간의 알림 */
   toast: { friendTitle: string; friendSub: string; go: string; close: string };
 }
@@ -58,6 +59,8 @@ export const LEVEL_TEXT: Record<Lang, LevelText> = {
       member: "{name}님, 다시 오셨네요 · {lv}",
       acq: "{name}님, 어서 오세요 · {lv}",
       regular: "{name}님, 다시 오셨네요 · {lv}",
+      today: "오늘 {n}명 방문",
+      todayLong: "오늘 {n}명이 함께했어요",
     },
     toast: { friendTitle: "채널 친구가 되셨어요", friendSub: "AI 한 장 요약 · 오행 해설이 무료로 열렸습니다", go: "내 현황", close: "닫기" },
   },
@@ -70,6 +73,8 @@ export const LEVEL_TEXT: Record<Lang, LevelText> = {
       member: "Welcome back, {name} · {lv}",
       acq: "Welcome, {name} · {lv}",
       regular: "Welcome back, {name} · {lv}",
+      today: "{n} today",
+      todayLong: "{n} here today",
     },
     toast: { friendTitle: "You're a channel friend now", friendSub: "AI one-page readings and the element reading are free", go: "My status", close: "Close" },
   },
@@ -82,6 +87,8 @@ export const LEVEL_TEXT: Record<Lang, LevelText> = {
       member: "{name}さん、おかえりなさい · {lv}",
       acq: "{name}さん、ようこそ · {lv}",
       regular: "{name}さん、おかえりなさい · {lv}",
+      today: "本日 {n}人",
+      todayLong: "本日 {n}人が来訪",
     },
     toast: { friendTitle: "チャンネルの友だちになりました", friendSub: "AI一枚要約と五行解説が無料になりました", go: "マイ状況", close: "閉じる" },
   },
@@ -94,6 +101,8 @@ export const LEVEL_TEXT: Record<Lang, LevelText> = {
       member: "{name}，欢迎回来 · {lv}",
       acq: "{name}，欢迎 · {lv}",
       regular: "{name}，欢迎回来 · {lv}",
+      today: "今日 {n} 人",
+      todayLong: "今日已有 {n} 人到访",
     },
     toast: { friendTitle: "您已成为频道好友", friendSub: "AI 一页摘要与五行解读已免费开放", go: "我的状态", close: "关闭" },
   },
@@ -106,6 +115,8 @@ export const LEVEL_TEXT: Record<Lang, LevelText> = {
       member: "Bon retour, {name} · {lv}",
       acq: "Bienvenue, {name} · {lv}",
       regular: "Bon retour, {name} · {lv}",
+      today: "{n} aujourd'hui",
+      todayLong: "{n} en visite aujourd'hui",
     },
     toast: { friendTitle: "Vous êtes ami de la chaîne", friendSub: "Résumés IA et lecture des cinq phases offerts", go: "Mon statut", close: "Fermer" },
   },
