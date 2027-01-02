@@ -105,13 +105,14 @@
   }
 
   /* ── ② 인사 한마디 — 손님은 ""(visitor.js 의 예전 인사가 그대로 나간다) ── */
+  var HI = "#FFE566";   // 인사 띠의 강조 글자색 — 밝은 청색 바탕(public/visitor.js 의 toast)에 맞춘 밝은 노랑. 바꿀 때는 두 곳을 같이
   function greet() {
     var T = text(); if (!T) return "";
     var lv = get();
     var tpl = T.greet[lv.key];
     if (!tpl) return "";
     if (lv.key !== "friend" && !lv.masked) return "";
-    var gold = function (s) { return '<b style="color:#F59E0B;white-space:nowrap;text-wrap:nowrap">' + esc(s) + "</b>"; };   /* 한 줄 고정 — 위 칩과 같은 이유 */
+    var gold = function (s) { return '<b style="color:' + HI + ';white-space:nowrap;text-wrap:nowrap">' + esc(s) + "</b>"; };   /* 한 줄 고정 — 위 칩과 같은 이유 */
     return fill(esc(tpl), { name: gold(lv.masked), lv: gold(lv.name), got: String(lv.got), need: String(lv.need) });
   }
 
@@ -119,7 +120,7 @@
   function today(n) {
     var T = text(); n = parseInt(n, 10);
     if (!T || !T.greet || !T.greet.today || !(n > 0)) return [];
-    var num = '<b style="color:#F59E0B;white-space:nowrap;text-wrap:nowrap">' + n + "</b>";
+    var num = '<b style="color:' + HI + ';white-space:nowrap;text-wrap:nowrap">' + n + "</b>";
     var out = [];
     if (T.greet.todayLong) out.push(fill(esc(T.greet.todayLong), { n: num }));
     out.push(fill(esc(T.greet.today), { n: num }));
