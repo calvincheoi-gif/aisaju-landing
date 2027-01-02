@@ -28,6 +28,31 @@
     setTimeout(function () { t.style.opacity = "1"; t.style.transform = "translateX(-50%)"; }, 60);
     setTimeout(function () { t.style.opacity = "0"; }, 3800);
     setTimeout(function () { t.remove(); }, 4400);
+    return t;
+  }
+  /* 등급 인사 + 오늘 방문자 수(2027-01-02) — 한 줄에 들어가는 가장 긴 말을 고른다.
+       ① 인사 · 오늘 N명이 함께했어요  ② 인사 · 오늘 N명 방문  ③ 두 줄(인사 / 오늘 N명이 함께했어요)
+     tails = AJLevel.today(n) 이 준 [긴 말, 짧은 말]. 비어 있으면 인사만 나간다.
+     글꼴이 늦게 실리면 글자 폭이 달라지므로, 글꼴이 다 실린 뒤 한 번 더 고른다 */
+  function toastFit(head, tails) {
+    var t = toast(head);
+    if (!tails || !tails.length) return;
+    var fits = function () { return t.scrollWidth <= t.clientWidth + 1; };
+    var pick = function () {
+      t.style.textAlign = ""; t.style.lineHeight = ""; t.style.borderRadius = "30px"; t.style.padding = "11px 22px"; t.style.top = "18px";
+      for (var i = 0; i < tails.length; i++) {
+        t.innerHTML = head + " · " + tails[i];
+        if (fits()) return;
+      }
+      t.innerHTML = head + '<br><span style="display:inline-block;font-size:12px;font-weight:600;opacity:.92;white-space:nowrap;text-wrap:nowrap">' + tails[0] + "</span>";
+      t.style.textAlign = "center";
+      t.style.lineHeight = "1.4";
+      t.style.borderRadius = "22px";
+      t.style.padding = "7px 22px";
+      t.style.top = "9px";               /* 두 줄이어도 아래 끝은 한 줄일 때와 같은 자리 — 로고 아래 등급 칩을 덮지 않게 */
+    };
+    pick();
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (t.parentNode) pick(); }); } catch (e) {}
   }
   function esc(s) {
     var d = document.createElement("div");
@@ -77,19 +102,21 @@
         body: JSON.stringify({ visitor_id: v.id, type: "visit", meta: { site: "main" } }),
       }).catch(function () {});
       // 오늘 방문자 수
-      var todayTxt = "";
+      var todayTxt = "", todayN = 0;
       try {
         var s = await fetch(SUPA + "/rest/v1/rpc/popup_public_stats", {
           method: "POST", headers: { apikey: ANON, Authorization: "Bearer " + ANON, "Content-Type": "application/json" }, body: "{}",
         }).then(function (x) { return x.json(); });
-        if (s && s.today_visits) todayTxt = ' · 오늘 <b style="color:#F59E0B">' + s.today_visits + "명</b>이 함께했어요";
+        if (s && s.today_visits) { todayN = s.today_visits; todayTxt = ' · 오늘 <b style="color:#F59E0B">' + s.today_visits + "명</b>이 함께했어요"; }
       } catch (e) {}
       /* 등급 한마디(2027-01-01) — 채널 친구·회원·지인·단골이면 그 인사를 먼저 쓴다. 손님은 예전 인사 그대로.
-         문구는 lib/hub/levels.ts, 만드는 일은 /level.js(AJLevel.greet) */
-      var lvLine = "";
+         문구는 lib/hub/levels.ts, 만드는 일은 /level.js(AJLevel.greet)
+         2027-01-02: 등급 인사 뒤에도 「오늘 N명」을 붙인다(AJLevel.today) — 등급 인사로 바뀌면서 빠졌던 것 */
+      var lvLine = "", lvToday = [];
       try { lvLine = window.AJLevel && window.AJLevel.greet ? window.AJLevel.greet() : ""; } catch (e) {}
+      try { lvToday = lvLine && todayN && window.AJLevel.today ? window.AJLevel.today(todayN) : []; } catch (e) {}
       if (lvLine) {
-        toast("🔮 " + lvLine);
+        toastFit("🔮 " + lvLine, lvToday);
       } else if (v.nickname) {
         toast("🔮 <b style=\"color:#F59E0B\">" + esc(v.nickname) + "</b>님, " + (v.visit_count <= 1 ? "첫 방문을 환영해요!" : "<b style=\"color:#F59E0B\">" + v.visit_count + "번째</b> 방문 환영해요!") + todayTxt);
       } else if (todayTxt) {

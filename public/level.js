@@ -17,6 +17,7 @@
  *   AJLevel.get()         { key, ladder, name, masked, got, need }   key: guest · friend · pre · member · acq · regular
  *   AJLevel.scan(lang?)   칩 자리를 다시 그린다 — 언어가 바뀌었을 때, 새 화면이 붙었을 때
  *   AJLevel.greet()       인사 한마디(HTML) — 손님이면 ""(예전 인사 그대로)
+ *   AJLevel.today(n)      인사 뒤에 붙일 「오늘 방문자 수」(HTML) — [긴 말, 짧은 말]. 숫자가 없으면 []
  *
  * 등급을 정하는 규칙은 lib/hub/levels.ts 의 levelOf() 와 같다. 고칠 때는 두 곳을 같이 고친다.
  */
@@ -114,6 +115,17 @@
     return fill(esc(tpl), { name: gold(lv.masked), lv: gold(lv.name), got: String(lv.got), need: String(lv.need) });
   }
 
+  /* ── ②-2 오늘 방문자 수(2027-01-02) — 등급 인사 뒤에 붙는 말. 자리가 되면 긴 말, 좁으면 짧은 말(고르는 일은 visitor.js) ── */
+  function today(n) {
+    var T = text(); n = parseInt(n, 10);
+    if (!T || !T.greet || !T.greet.today || !(n > 0)) return [];
+    var num = '<b style="color:#F59E0B;white-space:nowrap;text-wrap:nowrap">' + n + "</b>";
+    var out = [];
+    if (T.greet.todayLong) out.push(fill(esc(T.greet.todayLong), { n: num }));
+    out.push(fill(esc(T.greet.today), { n: num }));
+    return out;
+  }
+
   /* ── ③ 채널 친구가 된 순간 — 「채널 추가」를 누르고 돌아온 경우에만(채널 메시지로 들어온 경우는 인사 띠가 알려 준다) ── */
   function friendToast(info) {
     try {
@@ -130,7 +142,7 @@
   /* 다른 창에서 가입·탈퇴했거나 채널을 추가했을 때 */
   w.addEventListener("storage", function (e) { if (e && e.key && /^aisaju_(member|hub|hub_state)$/.test(e.key)) scan(); });
 
-  w.AJLevel = { get: get, scan: scan, greet: greet, lang: lang };
+  w.AJLevel = { get: get, scan: scan, greet: greet, today: today, lang: lang };
 
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", function () { scan(); });
   else scan();
